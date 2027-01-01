@@ -1342,4 +1342,23 @@ New dictionary:
     <string name="altura_burbuja_resumen">Distance between the key and the bubble that shows the letter, in key heights</string>
     <string name="altura_emergente">Height of the long-press keys</string>
     <string name="altura_emergente_resumen">How much higher than usual the keys shown on long press appear, in key heights</string>
+    <string name="tema_mas">More</string>
+    <string name="version_lince">Version %1$s</string>
+    <string name="resumen_apariencia">Theme, keys and font</string>
+    <string name="resumen_correccion">Autocorrection and suggestions</string>
+    <string name="resumen_preferencias">Keys, sound and vibration</string>
+    <string name="resumen_gestos">Swipe to type</string>
+    <string name="resumen_barra">Buttons above the keyboard</string>
+    <string name="resumen_distribuciones">Numbers, symbols and more</string>
+    <string name="resumen_diccionarios">Your words</string>
+    <string name="resumen_avanzado">Backups and more</string>
+    <string name="resumen_acerca">Version and licences</string>
+    <string name="estado_activo">Keyboard active</string>
+    <string name="estado_sin_elegir">Keyboard not selected</string>
+    <string name="estado_sin_activar">Keyboard not enabled</string>
+    <string name="estado_privacidad">Everything is computed on the phone. Nothing leaves it.</string>
+    <string name="probar_teclado">Try the keyboard</string>
+    <string name="probar_aqui">Try typing here</string>
+    <string name="elegir_teclado">Select LinceBoard</string>
+    <string name="activar_teclado">Enable LinceBoard</string>
 </resources>

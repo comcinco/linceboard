@@ -64,13 +64,12 @@ fun AppearanceScreen(
         Settings.PREF_ICON_STYLE,
         Settings.PREF_ACCENT_SHIFTED_ICON,
         Settings.PREF_CUSTOM_ICON_NAMES,
-        Settings.PREF_KEY_SHAPE,
         Settings.PREF_ALTURA_BURBUJA,
         Settings.PREF_ALTURA_EMERGENTE,
         Settings.PREF_THEME_KEY_BORDERS,
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
             Settings.PREF_THEME_DAY_NIGHT else null,
-        Settings.PREF_THEME_COLORS,
+        // El tema de día, la forma de las teclas y la tipografía se eligen arriba, con miniaturas.
         if (dayNightMode) Settings.PREF_THEME_COLORS_NIGHT else null,
         Settings.PREF_NAVBAR_COLOR,
         SettingsWithoutKey.BACKGROUND_IMAGE,
@@ -90,7 +89,6 @@ fun AppearanceScreen(
         Settings.PREF_BOTTOM_PADDING_SCALE_PREFIX,
         Settings.PREF_SIDE_PADDING_SCALE_PREFIX,
         Settings.PREF_SPACE_BAR_TEXT,
-        Settings.PREF_KEY_FONT,
         SettingsWithoutKey.CUSTOM_FONT,
         Settings.PREF_FONT_SCALE,
         if (prefs.getBoolean(Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS)) Settings.PREF_HINT_FONT_SCALE else null,
@@ -105,7 +103,7 @@ fun AppearanceScreen(
         onClickBack = onClickBack,
         title = stringResource(R.string.settings_screen_appearance),
         settings = items
-    )
+    ) { AparienciaLince(items) }
 }
 
 fun createAppearanceSettings(context: Context) = listOf(

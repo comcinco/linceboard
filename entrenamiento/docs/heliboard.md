@@ -382,3 +382,30 @@ Si en el móvil resulta lenta, se pasa el mismo algoritmo a C (opción C).
         altura de la tecla.
     - El APK se llama `LinceBoard_<versión>.apk`, sin «-debug».
     - Versión 0.9.5, versionCode 4306.
+15. ✅ **LinceBoard 0.9.6: configuración «Lince» (propuesta 1).**
+    - **Tema de la configuración** (`latin/utils/Theme.kt`):
+      - esquema oscuro fijo con los colores del tema Lince (`ColoresLince`);
+      - tipografía Poppins 400/500/600 en `res/font`, con licencia OFL y sin el
+        espaciado extra entre letras de Material.
+    - **Pantalla principal** (`MainSettingsScreen.kt`):
+      - cabecera con el icono, el nombre y la versión, sin flecha de volver (se
+        añade el parámetro `cabecera` a `SearchSettingsScreen`);
+      - una tarjeta de estado: activo, sin elegir o sin activar. Su botón permite
+        probar el teclado con un campo de texto, elegirlo (`showInputMethodPicker`)
+        o activarlo (ajustes de idioma de Android). Se vuelve a comprobar en
+        `ON_RESUME`;
+      - las secciones, en una cuadrícula de dos columnas con su icono en ámbar.
+    - **Apariencia** (`AparienciaLince.kt`):
+      - `TecladoMuestra` dibuja un teclado con Compose, con los colores del tema
+        (`KeyboardTheme.coloresDeTema`), la forma y la tipografía. Queda fijo
+        arriba;
+      - selectores con miniaturas para el tema (más una opción «Más», que abre el
+        selector de siempre con los temas propios), la forma de las teclas y la
+        tipografía;
+      - debajo, el resto de ajustes de apariencia.
+    - **Capturas**: se han comprobado con una prueba de Robolectric en modo de
+      gráficos nativo, que no está en el repositorio. Maven Central devolvía 429,
+      así que se usó el espejo `maven-central.storage-download.googleapis.com`
+      con un script de inicio de Gradle.
+    - Se arregla `InputTest.kt`, que no compilaba (`mainKeyboardView!!`).
+    - Versión 0.9.6, versionCode 4307.

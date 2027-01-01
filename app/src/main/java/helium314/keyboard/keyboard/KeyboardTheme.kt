@@ -146,6 +146,14 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             return getThemeColors(themeName!!, themeStyle!!, context, prefs, isNight)
         }
 
+        /** Colores de un tema por su nombre, para las miniaturas de la configuración. */
+        @JvmStatic
+        fun coloresDeTema(context: Context, themeName: String): Colors {
+            val prefs = context.prefs()
+            val estilo = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)!!
+            return getThemeColors(themeName, estilo, context, prefs, false)
+        }
+
         private fun getThemeColors(themeName: String, themeStyle: String, context: Context, prefs: SharedPreferences, isNight: Boolean): Colors {
             val hasBorders = prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS)
             val backgroundImage = Settings.readUserBackgroundImage(context, isNight)

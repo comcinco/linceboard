@@ -569,4 +569,23 @@
     <string name="altura_burbuja_resumen">Distancia entre la tecla y la burbuja con la letra, en alturas de tecla</string>
     <string name="altura_emergente">Altura de la tecla al dejar pulsada</string>
     <string name="altura_emergente_resumen">Cuánto más arriba de lo normal salen las teclas que aparecen al mantener pulsado, en alturas de tecla</string>
+    <string name="tema_mas">Más</string>
+    <string name="version_lince">Versión %1$s</string>
+    <string name="resumen_apariencia">Tema, teclas y letra</string>
+    <string name="resumen_correccion">Autocorrección y sugerencias</string>
+    <string name="resumen_preferencias">Teclas, sonido y vibración</string>
+    <string name="resumen_gestos">Deslizar para escribir</string>
+    <string name="resumen_barra">Botones sobre el teclado</string>
+    <string name="resumen_distribuciones">Números, símbolos y más</string>
+    <string name="resumen_diccionarios">Tus palabras</string>
+    <string name="resumen_avanzado">Copias de seguridad y más</string>
+    <string name="resumen_acerca">Versión y licencias</string>
+    <string name="estado_activo">Teclado activo</string>
+    <string name="estado_sin_elegir">Teclado sin elegir</string>
+    <string name="estado_sin_activar">Teclado sin activar</string>
+    <string name="estado_privacidad">Todo se calcula en el teléfono. Nada sale de él.</string>
+    <string name="probar_teclado">Probar el teclado</string>
+    <string name="probar_aqui">Prueba a escribir aquí</string>
+    <string name="elegir_teclado">Elegir LinceBoard</string>
+    <string name="activar_teclado">Activar LinceBoard</string>
 </resources>

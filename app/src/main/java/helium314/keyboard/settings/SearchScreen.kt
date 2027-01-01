@@ -59,11 +59,13 @@ fun SearchSettingsScreen(
     onClickBack: () -> Unit,
     title: String,
     settings: List<Any?>,
+    cabecera: (@Composable () -> Unit)? = null, // LinceBoard: título propio y sin flecha de volver (pantalla principal)
     content: @Composable (ColumnScope.() -> Unit)? = null // overrides settings if not null
 ) {
     SearchScreen(
         onClickBack = onClickBack,
-        title = { Text(title) },
+        title = cabecera ?: { Text(title) },
+        atras = cabecera == null,
         content = {
             if (content != null) content()
             else {
@@ -119,6 +121,7 @@ fun <T: Any?> SearchScreen(
     itemContent: @Composable (T) -> Unit,
     icon: @Composable (() -> Unit)? = null,
     menu: List<Pair<String, () -> Unit>>? = null,
+    atras: Boolean = true,
     content: @Composable (ColumnScope.() -> Unit)? = null,
 ) {
     // searchText and showSearch should have the same remember or rememberSaveable
@@ -146,7 +149,7 @@ fun <T: Any?> SearchScreen(
                         title = title,
                         windowInsets = WindowInsets(0),
                         navigationIcon = {
-                            BackButton {
+                            if (atras || showSearch) BackButton {
                                 if (showSearch) setShowSearch(false)
                                 else onClickBack()
                             }

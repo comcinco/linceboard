@@ -1,34 +1,84 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings.screens
 
+import android.content.Context
+import android.content.Intent
+import android.view.inputmethod.InputMethodManager
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.runtime.DisposableEffect
+import helium314.keyboard.latin.BuildConfig
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.utils.ColoresLince
 import helium314.keyboard.latin.utils.JniUtils
 import helium314.keyboard.latin.utils.SubtypeLocaleUtils.displayName
 import helium314.keyboard.latin.utils.SubtypeSettings
-import helium314.keyboard.latin.utils.NextScreenIcon
-import helium314.keyboard.settings.SearchSettingsScreen
 import helium314.keyboard.latin.utils.Theme
-import helium314.keyboard.settings.initPreview
-import helium314.keyboard.settings.preferences.Preference
+import helium314.keyboard.latin.utils.UncachedInputMethodManagerUtils
 import helium314.keyboard.latin.utils.previewDark
+import helium314.keyboard.settings.SearchSettingsScreen
+import helium314.keyboard.settings.initPreview
 import helium314.keyboard.settings.screens.gesturedata.END_DATE_EPOCH_MILLIS
 import helium314.keyboard.settings.screens.gesturedata.TWO_WEEKS_IN_MILLIS
 
+/** Pantalla principal de la configuración de LinceBoard (propuesta «Lince»): estado del teclado y secciones en tarjetas. */
 @Composable
 fun MainSettingsScreen(
     onClickAbout: () -> Unit,
@@ -48,73 +98,149 @@ fun MainSettingsScreen(
         onClickBack = onClickBack,
         title = stringResource(R.string.ime_settings),
         settings = emptyList(),
+        cabecera = { Cabecera() },
     ) {
-        val enabledSubtypes = SubtypeSettings.getEnabledSubtypes(true)
-        Scaffold(contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)) { innerPadding ->
-            Column(
-                Modifier.verticalScroll(rememberScrollState()).then(Modifier.padding(innerPadding))
+        val idiomas = SubtypeSettings.getEnabledSubtypes(true).joinToString(", ") { it.displayName() }
+        val secciones = listOfNotNull(
+            Seccion(R.drawable.ic_settings_appearance, R.string.settings_screen_appearance, stringResource(R.string.resumen_apariencia), onClickAppearance),
+            Seccion(R.drawable.ic_settings_correction, R.string.settings_screen_correction, stringResource(R.string.resumen_correccion), onClickTextCorrection),
+            Seccion(R.drawable.ic_settings_languages, R.string.language_and_layouts_title, idiomas, onClickLanguage),
+            Seccion(R.drawable.ic_settings_preferences, R.string.settings_screen_preferences, stringResource(R.string.resumen_preferencias), onClickPreferences),
+            if (JniUtils.sHaveGestureLib) Seccion(R.drawable.ic_settings_gesture, R.string.settings_screen_gesture,
+                stringResource(R.string.resumen_gestos), onClickGestureTyping) else null,
+            Seccion(R.drawable.ic_settings_toolbar, R.string.settings_screen_toolbar, stringResource(R.string.resumen_barra), onClickToolbar),
+            Seccion(R.drawable.ic_settings_layout, R.string.settings_screen_secondary_layouts, stringResource(R.string.resumen_distribuciones), onClickLayouts),
+            Seccion(R.drawable.ic_dictionary, R.string.dictionary_settings_category, stringResource(R.string.resumen_diccionarios), onClickDictionaries),
+            // el menú de recogida de datos solo aparece mientras dura (y dos semanas más)
+            if (JniUtils.sHaveGestureLib && System.currentTimeMillis() < END_DATE_EPOCH_MILLIS + TWO_WEEKS_IN_MILLIS)
+                Seccion(R.drawable.ic_settings_gesture, R.string.gesture_data_screen, "", onClickDataGathering) else null,
+            Seccion(R.drawable.ic_settings_advanced, R.string.settings_screen_advanced, stringResource(R.string.resumen_avanzado), onClickAdvanced),
+            Seccion(R.drawable.ic_settings_about, R.string.settings_screen_about, stringResource(R.string.resumen_acerca), onClickAbout),
+        )
+        Column(
+            Modifier.verticalScroll(rememberScrollState())
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                .padding(horizontal = 16.dp)
+        ) {
+            TarjetaEstado()
+            Spacer(Modifier.height(14.dp))
+            secciones.chunked(2).forEach { fila ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    fila.forEach { TarjetaSeccion(it, Modifier.weight(1f).fillMaxHeight()) }
+                    if (fila.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+private class Seccion(@DrawableRes val icono: Int, val titulo: Int, val resumen: String, val alTocar: () -> Unit)
+
+@Composable
+private fun Cabecera() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Image(painterResource(R.drawable.lince_icono), null, Modifier.size(40.dp).clip(RoundedCornerShape(11.dp)))
+        Column(Modifier.padding(start = 12.dp)) {
+            Text(stringResource(R.string.english_ime_name), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.version_lince, BuildConfig.VERSION_NAME), fontSize = 12.sp, color = ColoresLince.textoSuave)
+        }
+    }
+}
+
+private enum class Estado { ACTIVO, SIN_ELEGIR, SIN_ACTIVAR }
+
+private fun estado(ctx: Context): Estado {
+    val imm = ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+    return when {
+        !UncachedInputMethodManagerUtils.isThisImeEnabled(ctx, imm) -> Estado.SIN_ACTIVAR
+        !UncachedInputMethodManagerUtils.isThisImeCurrent(ctx, imm) -> Estado.SIN_ELEGIR
+        else -> Estado.ACTIVO
+    }
+}
+
+/** Si el teclado está activo, y un botón para probarlo (o para activarlo o elegirlo, si falta). */
+@Composable
+private fun TarjetaEstado() {
+    val ctx = LocalContext.current
+    var est by remember { mutableStateOf(estado(ctx)) }
+    var probando by remember { mutableStateOf(false) }
+    var texto by remember { mutableStateOf("") }
+    // Al volver de los ajustes de Android, o tras elegir el teclado, se mira otra vez.
+    val ciclo = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(ciclo) {
+        val o = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) est = estado(ctx) }
+        ciclo.addObserver(o)
+        onDispose { ciclo.removeObserver(o) }
+    }
+    val forma = RoundedCornerShape(22.dp)
+    Column(
+        Modifier.fillMaxWidth().padding(top = 4.dp).clip(forma)
+            .background(Brush.linearGradient(listOf(Color(0xFF3A2D1C), ColoresLince.tarjeta)))
+            .border(BorderStroke(1.dp, ColoresLince.acento.copy(alpha = 0.25f)), forma)
+            .padding(18.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val color = if (est == Estado.ACTIVO) ColoresLince.activo else ColoresLince.acento
+            Box(Modifier.size(9.dp).shadow(6.dp, CircleShape, ambientColor = color, spotColor = color).background(color, CircleShape))
+            Text(stringResource(when (est) {
+                Estado.ACTIVO -> R.string.estado_activo
+                Estado.SIN_ELEGIR -> R.string.estado_sin_elegir
+                Estado.SIN_ACTIVAR -> R.string.estado_sin_activar
+            }), fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.padding(start = 10.dp))
+        }
+        Text(stringResource(R.string.estado_privacidad), fontSize = 12.5.sp, color = ColoresLince.textoSuave,
+            modifier = Modifier.padding(top = 6.dp))
+        if (probando && est == Estado.ACTIVO) {
+            val foco = remember { FocusRequester() }
+            OutlinedTextField(
+                value = texto, onValueChange = { texto = it },
+                placeholder = { Text(stringResource(R.string.probar_aqui)) },
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = ColoresLince.fondo, unfocusedContainerColor = ColoresLince.fondo,
+                    focusedBorderColor = ColoresLince.acento, unfocusedBorderColor = ColoresLince.borde),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp).focusRequester(foco)
+            )
+            LaunchedEffect(Unit) { foco.requestFocus() }
+        } else {
+            Button(
+                onClick = {
+                    when (est) {
+                        Estado.ACTIVO -> probando = true
+                        Estado.SIN_ELEGIR -> (ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+                        Estado.SIN_ACTIVAR -> ctx.startActivity(Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = ColoresLince.acento, contentColor = Color(0xFF1A1A1A)),
+                modifier = Modifier.padding(top = 12.dp)
             ) {
-                Preference(
-                    name = stringResource(R.string.language_and_layouts_title),
-                    description = enabledSubtypes.joinToString(", ") { it.displayName() },
-                    onClick = onClickLanguage,
-                    icon = R.drawable.ic_settings_languages
-                ) { NextScreenIcon() }
-                Preference(
-                    name = stringResource(R.string.settings_screen_preferences),
-                    onClick = onClickPreferences,
-                    icon = R.drawable.ic_settings_preferences
-                ) { NextScreenIcon() }
-                Preference(
-                    name = stringResource(R.string.settings_screen_appearance),
-                    onClick = onClickAppearance,
-                    icon = R.drawable.ic_settings_appearance
-                ) { NextScreenIcon() }
-                Preference(
-                    name = stringResource(R.string.settings_screen_toolbar),
-                    onClick = onClickToolbar,
-                    icon = R.drawable.ic_settings_toolbar
-                ) { NextScreenIcon() }
-                if (JniUtils.sHaveGestureLib)
-                    Preference(
-                        name = stringResource(R.string.settings_screen_gesture),
-                        onClick = onClickGestureTyping,
-                        icon = R.drawable.ic_settings_gesture
-                    ) { NextScreenIcon() }
-                // we don't even show the menu if data gathering phase ended more than 2 weeks ago
-                if (JniUtils.sHaveGestureLib && System.currentTimeMillis() < END_DATE_EPOCH_MILLIS + TWO_WEEKS_IN_MILLIS)
-                    Preference(
-                        name = stringResource(R.string.gesture_data_screen),
-                        onClick = onClickDataGathering,
-                        icon = R.drawable.ic_settings_gesture
-                    ) { NextScreenIcon() }
-                Preference(
-                    name = stringResource(R.string.settings_screen_correction),
-                    onClick = onClickTextCorrection,
-                    icon = R.drawable.ic_settings_correction
-                ) { NextScreenIcon() }
-                Preference(
-                    name = stringResource(R.string.settings_screen_secondary_layouts),
-                    onClick = onClickLayouts,
-                    icon = R.drawable.ic_settings_layout
-                ) { NextScreenIcon() }
-                Preference(
-                    name = stringResource(R.string.dictionary_settings_category),
-                    onClick = onClickDictionaries,
-                    icon = R.drawable.ic_dictionary
-                ) { NextScreenIcon() }
-                Preference(
-                    name = stringResource(R.string.settings_screen_advanced),
-                    onClick = onClickAdvanced,
-                    icon = R.drawable.ic_settings_advanced
-                ) { NextScreenIcon() }
-                Preference(
-                    name = stringResource(R.string.settings_screen_about),
-                    onClick = onClickAbout,
-                    icon = R.drawable.ic_settings_about
-                ) { NextScreenIcon() }
+                Text(stringResource(when (est) {
+                    Estado.ACTIVO -> R.string.probar_teclado
+                    Estado.SIN_ELEGIR -> R.string.elegir_teclado
+                    Estado.SIN_ACTIVAR -> R.string.activar_teclado
+                }), fontWeight = FontWeight.SemiBold)
             }
         }
+    }
+}
+
+@Composable
+private fun TarjetaSeccion(s: Seccion, modifier: Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(20.dp)).background(ColoresLince.tarjeta).clickable(onClick = s.alTocar)
+            .heightIn(min = 112.dp).padding(14.dp)
+    ) {
+        Box(Modifier.size(40.dp).background(ColoresLince.acentoSuave, CircleShape), Alignment.Center) {
+            Icon(painterResource(s.icono), null, tint = ColoresLince.acento, modifier = Modifier.size(22.dp))
+        }
+        Text(stringResource(s.titulo), fontWeight = FontWeight.Medium, fontSize = 14.5.sp, maxLines = 2, lineHeight = 19.sp,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+        if (s.resumen.isNotEmpty())
+            Text(s.resumen, fontSize = 12.sp, color = ColoresLince.textoSuave, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                lineHeight = 16.sp)
     }
 }
 
@@ -128,3 +254,4 @@ private fun PreviewScreen() {
         }
     }
 }
+
