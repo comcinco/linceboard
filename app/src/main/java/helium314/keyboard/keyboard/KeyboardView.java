@@ -114,14 +114,18 @@ public class KeyboardView extends View {
         else if (this instanceof PopupKeysKeyboardView)
             mKeyBackground = mColors.selectAndColorDrawable(keyboardViewAttr, ColorType.POPUP_KEYS_BACKGROUND);
         else
-            mKeyBackground = mColors.selectAndColorDrawable(keyboardViewAttr, ColorType.KEY_BACKGROUND);
+            mKeyBackground = conForma(context, ColorType.KEY_BACKGROUND,
+                    mColors.selectAndColorDrawable(keyboardViewAttr, ColorType.KEY_BACKGROUND));
         mKeyBackground.getPadding(mKeyBackgroundPadding);
-        mFunctionalKeyBackground = mColors.selectAndColorDrawable(keyboardViewAttr, ColorType.FUNCTIONAL_KEY_BACKGROUND);
-        mSpacebarBackground = mColors.selectAndColorDrawable(keyboardViewAttr, ColorType.SPACE_BAR_BACKGROUND);
+        mFunctionalKeyBackground = conForma(context, ColorType.FUNCTIONAL_KEY_BACKGROUND,
+                mColors.selectAndColorDrawable(keyboardViewAttr, ColorType.FUNCTIONAL_KEY_BACKGROUND));
+        mSpacebarBackground = conForma(context, ColorType.SPACE_BAR_BACKGROUND,
+                mColors.selectAndColorDrawable(keyboardViewAttr, ColorType.SPACE_BAR_BACKGROUND));
         if (this instanceof PopupKeysKeyboardView)
             mActionKeyBackground = mColors.selectAndColorDrawable(keyboardViewAttr, ColorType.ACTION_KEY_POPUP_KEYS_BACKGROUND);
         else
-            mActionKeyBackground = mColors.selectAndColorDrawable(keyboardViewAttr, ColorType.ACTION_KEY_BACKGROUND);
+            mActionKeyBackground = conForma(context, ColorType.ACTION_KEY_BACKGROUND,
+                    mColors.selectAndColorDrawable(keyboardViewAttr, ColorType.ACTION_KEY_BACKGROUND));
 
         mSpacebarIconWidthRatio = keyboardViewAttr.getFloat(
                 R.styleable.KeyboardView_spacebarIconWidthRatio, 1.0f);
@@ -375,6 +379,12 @@ public class KeyboardView extends View {
     }
 
     // Draw key top visuals.
+    /** Fondo con la forma de tecla elegida (cápsula, cristal); las ventanas de teclas emergentes mantienen la suya. */
+    private Drawable conForma(final Context context, final ColorType tipo, final Drawable original) {
+        if (this instanceof PopupKeysKeyboardView || this instanceof MoreSuggestionsView) return original;
+        return FormaTeclas.fondo(context, mColors, tipo, original);
+    }
+
     /** Si la letra de la tecla se dibuja atenuada (la burbuja de vista previa la muestra encima). */
     protected boolean isKeyLabelDimmed(@NonNull final Key key) {
         return false;

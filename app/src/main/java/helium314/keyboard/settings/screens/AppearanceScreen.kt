@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.KeyboardTypeface
+import helium314.keyboard.keyboard.FormaTeclas
 import helium314.keyboard.keyboard.KeyboardTheme
 import helium314.keyboard.keyboard.internal.KeyboardIconsSet
 import helium314.keyboard.latin.R
@@ -63,6 +64,7 @@ fun AppearanceScreen(
         Settings.PREF_ICON_STYLE,
         Settings.PREF_ACCENT_SHIFTED_ICON,
         Settings.PREF_CUSTOM_ICON_NAMES,
+        Settings.PREF_KEY_SHAPE,
         Settings.PREF_THEME_KEY_BORDERS,
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
             Settings.PREF_THEME_DAY_NIGHT else null,
@@ -307,6 +309,19 @@ fun createAppearanceSettings(context: Context) = listOf(
     },
     Setting(context, Settings.PREF_SPACE_BAR_TEXT, R.string.prefs_space_bar_text) {
         TextInputPreference(it, Defaults.PREF_SPACE_BAR_TEXT)
+    },
+    Setting(context, Settings.PREF_KEY_SHAPE, R.string.key_shape) { setting ->
+        val ctx = LocalContext.current
+        val items = listOf(
+            stringResource(R.string.key_shape_standard) to FormaTeclas.ESTANDAR,
+            stringResource(R.string.key_shape_capsule) to FormaTeclas.CAPSULA,
+            stringResource(R.string.key_shape_glass) to FormaTeclas.CRISTAL,
+        )
+        ListPreference(setting, items, Defaults.PREF_KEY_SHAPE) {
+            // Cápsula y cristal necesitan la separación entre teclas del modo con bordes.
+            if (it != FormaTeclas.ESTANDAR) ctx.prefs().edit { putBoolean(Settings.PREF_THEME_KEY_BORDERS, true) }
+            KeyboardSwitcher.getInstance().setThemeNeedsReload()
+        }
     },
     Setting(context, Settings.PREF_KEY_FONT, R.string.key_font) { setting ->
         val items = listOf(stringResource(R.string.key_font_system) to Defaults.PREF_KEY_FONT) +

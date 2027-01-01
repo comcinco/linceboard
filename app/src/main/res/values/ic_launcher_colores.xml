@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <!-- Fondo azul noche del icono de LinceBoard -->
+    <color name="ic_launcher_fondo">#1D1A39</color>
+</resources>

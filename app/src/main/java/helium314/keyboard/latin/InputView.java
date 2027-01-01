@@ -8,15 +8,18 @@ package helium314.keyboard.latin;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Outline;
 import android.graphics.Rect;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 
 import androidx.core.view.ViewKt;
 
 import helium314.keyboard.accessibility.AccessibilityUtils;
+import helium314.keyboard.keyboard.FormaTeclas;
 import helium314.keyboard.keyboard.MainKeyboardView;
 import helium314.keyboard.latin.common.ColorType;
 import helium314.keyboard.latin.settings.Settings;
@@ -107,7 +110,17 @@ public final class InputView extends FrameLayout {
     }
 
     private Unit onNextLayout(View v) {
-        Settings.getValues().mColors.setBackground(findViewById(R.id.main_keyboard_frame), ColorType.MAIN_BACKGROUND);
+        final View marco = findViewById(R.id.main_keyboard_frame);
+        Settings.getValues().mColors.setBackground(marco, ColorType.MAIN_BACKGROUND);
+        // Esquinas superiores redondeadas: se recorta el marco (barra de sugerencias incluida).
+        final float radio = FormaTeclas.radioTecladoPx(getContext());
+        marco.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(final View view, final Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight() + Math.round(radio), radio);
+            }
+        });
+        marco.setClipToOutline(true);
 
         // Work around inset application being unreliable
         requestApplyInsets();

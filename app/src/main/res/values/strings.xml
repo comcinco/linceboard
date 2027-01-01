@@ -439,6 +439,11 @@
     <!-- Title of the key font selector -->
     <string name="key_font">Key font</string>
     <string name="key_font_system">System</string>
+    <!-- Key shape selector -->
+    <string name="key_shape">Key shape</string>
+    <string name="key_shape_standard">Standard</string>
+    <string name="key_shape_capsule">Capsule</string>
+    <string name="key_shape_glass">Glass</string>
     <!-- Title of the setting for adding / removing custom font file used only for emojis -->
     <string name="custom_emoji_font">Set custom emoji font from file</string>
     <!-- Message when clearing recent emojis by long pressing the recents tab icon -->

@@ -17,6 +17,12 @@ Se basa en [HeliBoard](https://github.com/Helium314/HeliBoard) 4.3-beta2
 - **Burbuja redonda animada** al pulsar una tecla, y atenuación de la letra de
   la tecla pulsada.
 - **Tema de color «Lince»** (grafito y ámbar), predeterminado de día y de noche.
+  La barra de sugerencias lleva el mismo color que el teclado.
+- **Forma de las teclas** (Apariencia): estándar, cápsula (esquinas redondeadas,
+  degradado y sombra) o cristal (translúcidas con filo de luz y, con el tema
+  Lince, fondo con brillo ámbar).
+- **Esquinas superiores del teclado redondeadas**.
+- **Icono del lince**, adaptable y también en versión monocroma.
 - **Selector de tipografía de las teclas**: Nunito, Quicksand, Poppins, Inter y
   Lexend, todas con licencia OFL (`app/src/main/assets/fonts/LICENCIAS_OFL.txt`).
 - **Nombre e identificador propios**: LinceBoard, `es.linceboard`.

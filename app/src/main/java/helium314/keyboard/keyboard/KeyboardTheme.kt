@@ -349,6 +349,8 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                     "#EEF0F3".toColorInt(), // texto
                     "#9AA0A8".toColorInt(), // pistas
                     keyboardBackground = backgroundImage
+                        ?: if (FormaTeclas.forma(context) == FormaTeclas.CRISTAL) FormaTeclas.fondoCristalLince(context) else null,
+                    stripIgualFondo = true
                 )
                 else -> { // user-defined theme
                     val colorSettings = readUserColors(prefs, themeName)

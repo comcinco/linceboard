@@ -378,6 +378,10 @@
     <string name="custom_font">Establecer una fuente personalizada desde un archivo</string>
     <string name="key_font">Tipografía de las teclas</string>
     <string name="key_font_system">Del sistema</string>
+    <string name="key_shape">Forma de las teclas</string>
+    <string name="key_shape_standard">Estándar</string>
+    <string name="key_shape_capsule">Cápsula</string>
+    <string name="key_shape_glass">Cristal</string>
     <string name="customize_background_image_landscape">Establecer imagen de fondo (horizontal)</string>
     <string name="summary_customize_background_image_landscape">Si no se establece, se utilizará la imagen vertical</string>
     <string name="customize_toolbar_key_code_reset_message">¿Realmente borrar todos los códigos clave personalizados?</string>
