@@ -31,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,7 @@ import helium314.keyboard.latin.common.Colors
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.ColoresLince
+import helium314.keyboard.latin.utils.getActivity
 import helium314.keyboard.latin.utils.getStringResourceOrName
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.settings.SettingsActivity
@@ -86,11 +88,10 @@ fun AparienciaLince(ajustes: List<Any?>) {
     val colores = remember(tema, forma) { KeyboardTheme.coloresDeTema(ctx, tema) }
 
     Column(Modifier.fillMaxSize()) {
-        // Teclado de muestra, fijo.
-        Box(
-            Modifier.fillMaxWidth().background(ColoresLince.fondoVista).padding(horizontal = 10.dp, vertical = 10.dp)
-        ) {
-            TecladoMuestra(colores, forma, familia(fuente), Modifier.fillMaxWidth(), alto = 40.dp, letra = 18.sp)
+        // El teclado de verdad, fijo arriba: refleja todos los ajustes de apariencia.
+        val cambios = (ctx.getActivity() as? SettingsActivity)?.prefChanged?.collectAsState()?.value ?: 0
+        Box(Modifier.fillMaxWidth().background(ColoresLince.fondoVista).padding(top = 10.dp)) {
+            TecladoReal(cambios, Modifier.fillMaxWidth())
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState())

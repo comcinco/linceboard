@@ -35,6 +35,7 @@ import helium314.keyboard.keyboard.KeyboardSwitcher;
 import helium314.keyboard.keyboard.emoji.EmojiSearchActivity;
 import helium314.keyboard.keyboard.emoji.RecentEmojis;
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode;
+import helium314.keyboard.latin.neural.CorreccionesUsuario;
 import helium314.keyboard.latin.CapsMode;
 import helium314.keyboard.latin.InputStyle;
 import helium314.keyboard.latin.common.CoordinateUtils;
@@ -343,6 +344,7 @@ public final class InputLogic {
             return inputTransaction;
         }
 
+        recordarEleccion(settingsValues, suggestedWords, suggestion);
         commitChosenWord(settingsValues, suggestion, suggestionInfo, LastComposedWord.COMMIT_TYPE_MANUAL_PICK, LastComposedWord.NOT_A_SEPARATOR);
         mConnection.endBatchEdit();
         // Don't allow cancellation of manual pick
@@ -1884,6 +1886,22 @@ public final class InputLogic {
      *
      * @param inputTransaction The transaction in progress.
      */
+    /**
+     * Guarda la corrección que eligió el usuario a mano. Si eligió lo que tecleó y había una
+     * autocorrección preparada, la cuenta como rechazada.
+     */
+    private void recordarEleccion(final SettingsValues settingsValues, final SuggestedWords palabras, final String elegida) {
+        if (settingsValues.mIncognitoModeEnabled || !mWordComposer.isComposingWord() || mWordComposer.isBatchMode()) return;
+        final String tecleado = mWordComposer.getTypedWord();
+        if (TextUtils.isEmpty(tecleado)) return;
+        if (!tecleado.equalsIgnoreCase(elegida)) {
+            CorreccionesUsuario.INSTANCE.elegida(settingsValues.mLocale, tecleado, elegida);
+        } else if (palabras.getWillAutoCorrect() && palabras.size() > SuggestedWords.INDEX_OF_AUTO_CORRECTION) {
+            CorreccionesUsuario.INSTANCE.rechazada(settingsValues.mLocale, tecleado,
+                    palabras.getWord(SuggestedWords.INDEX_OF_AUTO_CORRECTION));
+        }
+    }
+
     private void revertCommit(final InputTransaction inputTransaction) {
         final CharSequence originallyTypedWord = mLastComposedWord.mTypedWord;
         final CharSequence committedWord = mLastComposedWord.mCommittedWord;
@@ -1913,6 +1931,9 @@ public final class InputLogic {
         mConnection.deleteTextBeforeCursor(deleteLength);
         if (!TextUtils.isEmpty(committedWord)) {
             unlearnWord(committedWordString, inputTransaction.getSettingsValues(), DictionaryFacilitator.UnlearnEvent.REVERT);
+            if (!inputTransaction.getSettingsValues().mIncognitoModeEnabled)
+                CorreccionesUsuario.INSTANCE.rechazada(inputTransaction.getSettingsValues().mLocale,
+                        originallyTypedWord.toString(), committedWordString);
         }
         final String stringToCommit = originallyTypedWord +
                 (usePhantomSpace ? "" : separatorString);

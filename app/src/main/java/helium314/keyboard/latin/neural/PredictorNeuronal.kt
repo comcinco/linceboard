@@ -65,6 +65,7 @@ object PredictorNeuronal {
     /** Llamar al crear el servicio del teclado. No carga nada todavía. */
     fun preparar(context: Context) {
         contextoApp = context.applicationContext
+        CorreccionesUsuario.preparar(context.applicationContext)
     }
 
     private fun cargarEnSegundoPlano() {
@@ -224,13 +225,15 @@ object PredictorNeuronal {
         }
         val lps = Array(infos.size) { FusionNeuronal.logProb(m, lp, infos[it].word) }
         val nuevo = BooleanArray(infos.size) { it >= candidatos.size }
-        val orden = FusionNeuronal.ordenarEscritura(infos.map { it.score }.toIntArray(), lps, peso, nuevo)
+        val bonos = FloatArray(infos.size) { if (esPersonal(infos[it])) FusionNeuronal.BONO_PERSONAL_ESCRITURA else 0f }
+        val orden = FusionNeuronal.ordenarEscritura(infos.map { it.score }.toIntArray(), lps, peso, nuevo, bonos)
         val puntuaciones = FusionNeuronal.reasignar(infos.map { it.score }.toIntArray(), orden.size)
         val resultado = orden.mapIndexedTo(ArrayList(orden.size + 1)) { k, i ->
             val original = infos[i]
             original.copy(score = puntuaciones[k]).also { it.wordToReplace = original.wordToReplace }
         }
         anadirPalabrasJuntas(m, ids, lp, tecleado, resultado, fuente)
+        aplicarCorrecciones(locale, tecleado, resultado, fuente)
         return resultado
     }
 
@@ -255,6 +258,28 @@ object PredictorNeuronal {
         resultado.add(pos, SuggestedWordInfo(d.texto, "", puntuacion, tipo, fuente,
             SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE))
         Log.d(TAG, "palabras juntas: «$tecleado» → «${d.texto}» (ventaja ${"%.1f".format(d.ventaja)})")
+    }
+
+    /**
+     * Lo que el usuario eligió otras veces para lo mismo tecleado va primero. Elegido al menos
+     * dos veces más de las que lo deshizo, se autocorrige al pulsar espacio. Lo que deshizo baja.
+     */
+    private fun aplicarCorrecciones(locale: Locale, tecleado: String, resultado: ArrayList<SuggestedWordInfo>, fuente: Dictionary) {
+        val preferida = CorreccionesUsuario.preferidas(locale, tecleado).firstOrNull()
+        if (preferida != null) {
+            resultado.removeAll { it.word.equals(preferida.palabra, ignoreCase = true) }
+            val segura = preferida.neto >= 2
+            val puntuacion = if (resultado.isEmpty()) SuggestedWordInfo.MAX_SCORE / 2 else resultado[0].score + 1
+            resultado.add(0, SuggestedWordInfo(preferida.palabra, "", puntuacion,
+                if (segura) SuggestedWordInfo.KIND_WHITELIST else SuggestedWordInfo.KIND_CORRECTION, fuente,
+                SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE))
+            return
+        }
+        val primera = resultado.firstOrNull() ?: return
+        if (resultado.size > 1 && CorreccionesUsuario.esRechazada(locale, tecleado, primera.word)) {
+            resultado.removeAt(0)
+            resultado.add(1, primera.copy(score = resultado[0].score - 1).also { it.wordToReplace = primera.wordToReplace })
+        }
     }
 
     private fun esPersonal(info: SuggestedWordInfo) = when (info.sourceDict.mDictType) {

@@ -409,3 +409,29 @@ Si en el móvil resulta lenta, se pasa el mismo algoritmo a C (opción C).
       con un script de inicio de Gradle.
     - Se arregla `InputTest.kt`, que no compilaba (`mainKeyboardView!!`).
     - Versión 0.9.6, versionCode 4307.
+16. ✅ **LinceBoard 0.9.7: vista previa real y correcciones del usuario.**
+    - **Vista previa** (`TecladoReal.kt`): un `MainKeyboardView` de verdad, que no
+      responde a los toques. Se construye con `KeyboardLayoutSet` y el tema actual,
+      y se reconstruye con cada cambio de ajustes (`SettingsActivity.prefChanged`).
+      Antes se vacía la caché de teclados y tipografías y se inicializa
+      `AccessibilityUtils`, porque sin el servicio del teclado `setKeyboard` fallaba.
+    - **Correcciones del usuario** (`neural/CorreccionesUsuario.kt`):
+      - Guarda pares «tecleado → palabra» con dos recuentos: elegida y rechazada.
+        Neto = elegida − 2·rechazada. Se guardan en `files/correcciones/<idioma>.tsv`,
+        con un máximo de 3000 entradas.
+      - Cuándo se aprende (`InputLogic`):
+        - **Elegida**: el usuario toca una sugerencia distinta de lo tecleado.
+        - **Rechazada**: el usuario deshace una autocorrección (`revertCommit`) o toca
+          lo tecleado cuando iba a autocorregirse.
+        - No aprende en modo incógnito. Se borra con `clearUserHistoryDictionary`.
+      - Cómo se usa:
+        - En `reordenar`, si el neto es > 0, la palabra va primera. Con neto ≥ 2 va
+          como `KIND_WHITELIST`, así que se autocorrige.
+        - Si la primera sugerencia está rechazada, baja a la segunda posición, y
+          `Suggest` no autocorrige a ella.
+    - **Peso personal** (`FusionNeuronal`):
+      - Al escribir se suma `BONO_PERSONAL_ESCRITURA` = 1,5 nats a las palabras
+        del historial, del diccionario personal y de los contactos.
+      - En la siguiente palabra, `BONO_PERSONAL` pasa de 2 a 3, y la mejor
+        palabra personal queda entre las 2 primeras (antes, entre las 3).
+    - Versión 0.9.7, versionCode 4308.

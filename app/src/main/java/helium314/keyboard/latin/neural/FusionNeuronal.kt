@@ -22,8 +22,10 @@ object FusionNeuronal {
     private const val PENALIZACION_DESCONOCIDA = 4f
 
     /** Bonificaciones (en nats) para la predicción de la siguiente palabra. */
-    const val BONO_PERSONAL = 2f   // historial del usuario, diccionario personal, contactos
+    const val BONO_PERSONAL = 3f   // historial del usuario, diccionario personal, contactos
     const val BONO_NATIVO = 0.5f   // diccionario principal
+    /** Mientras se escribe: palabras que el usuario ya ha escrito (historial, diccionario personal). */
+    const val BONO_PERSONAL_ESCRITURA = 1.5f
     /** Umbral para añadir completados que el motor nativo no propuso (p ≥ ~0,1 %). */
     const val LP_MINIMA_COMPLETADO = -7f
 
@@ -48,10 +50,11 @@ object FusionNeuronal {
      * una palabra que el motor nativo no propuso.
      * Devuelve el nuevo orden (índices).
      */
-    fun ordenarEscritura(puntuaciones: IntArray, lps: Array<Float?>, peso: Float, noPrimero: BooleanArray): IntArray {
+    fun ordenarEscritura(puntuaciones: IntArray, lps: Array<Float?>, peso: Float, noPrimero: BooleanArray,
+                         bonos: FloatArray = FloatArray(puntuaciones.size)): IntArray {
         val minimaConocida = lps.filterNotNull().minOrNull() ?: 0f
         val claves = FloatArray(puntuaciones.size) { i ->
-            puntuaciones[i] / UNIDAD_NATIVA + peso * (lps[i] ?: minimaConocida) / NATS_POR_UNIDAD_NATIVA
+            puntuaciones[i] / UNIDAD_NATIVA + (peso * (lps[i] ?: minimaConocida) + bonos[i]) / NATS_POR_UNIDAD_NATIVA
         }
         val orden = puntuaciones.indices.sortedByDescending { claves[it] }.toMutableList()
         if (orden.isNotEmpty() && noPrimero[orden[0]]) {
@@ -65,7 +68,7 @@ object FusionNeuronal {
      * Predicción de la siguiente palabra: clave = peso · log P + bonificación
      * por venir del motor nativo (más si es del historial del usuario).
      * `garantizado` (la mejor predicción del historial del usuario, o -1) queda
-     * siempre entre las 3 primeras: si ya lo escribiste en este contexto, se ve.
+     * siempre entre las 2 primeras: si ya lo escribiste en este contexto, se ve.
      */
     fun ordenarPrediccion(lps: Array<Float?>, bonos: FloatArray, peso: Float, garantizado: Int = -1): IntArray {
         val claves = FloatArray(lps.size) { i -> peso * (lps[i] ?: LP_MINIMA) + bonos[i] }
@@ -75,7 +78,7 @@ object FusionNeuronal {
         return orden.toIntArray()
     }
 
-    private const val POSICION_GARANTIZADA = 2
+    private const val POSICION_GARANTIZADA = 1
 
     /**
      * Reparte las puntuaciones originales (de mayor a menor) en el nuevo orden,
