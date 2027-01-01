@@ -22,6 +22,10 @@ on:
 permissions:
   contents: write
 
+env:
+  # Huella SHA-256 (pública) del certificado con el que se firman todos los APK de LinceBoard.
+  FIRMA_ESPERADA: f6a97a46b331b6bf981dfc42e2049b254485fd49126a00785c11246935c65363
+
 jobs:
   publicar:
     runs-on: ubuntu-latest
@@ -53,8 +57,9 @@ jobs:
           SECRETOS: ${{ toJSON(secrets) }}
         run: |
           if [ -n "$FIRMA" ]; then
-            mkdir -p ~/.android
-            echo "$FIRMA" | base64 -d > ~/.android/debug.keystore
+            echo "$FIRMA" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/linceboard.keystore"
+            keytool -list -keystore "$RUNNER_TEMP/linceboard.keystore" -storepass android -alias androiddebugkey >/dev/null \
+              || { echo "::error::El secreto FIRMA_DEBUG_KEYSTORE no contiene una clave válida. Pega de nuevo el contenido de FIRMA_DEBUG_KEYSTORE.txt."; exit 1; }
             echo "Se firma con la clave guardada en FIRMA_DEBUG_KEYSTORE."
           else
             # Diagnóstico: solo los nombres de los secretos que recibe el flujo, nunca sus valores.
@@ -75,7 +80,18 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/LinceBoard_*-debug.apk "LinceBoard_${{ steps.version.outputs.nombre }}.apk"
+          apk=$(ls app/build/outputs/apk/debug/LinceBoard_*-debug.apk)
+          # Se firma aquí de forma explícita con la clave de LinceBoard (Gradle puede usar otra en el servidor).
+          bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          salida="LinceBoard_${{ steps.version.outputs.nombre }}.apk"
+          "$bt/apksigner" sign --ks "$RUNNER_TEMP/linceboard.keystore" --ks-pass pass:android \
+            --ks-key-alias androiddebugkey --key-pass pass:android --out "$salida" "$apk"
+          huella=$("$bt/apksigner" verify --print-certs "$salida" | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+          echo "Huella del APK: $huella"
+          if [ "$huella" != "$FIRMA_ESPERADA" ]; then
+            echo "::error::La firma del APK ($huella) no es la de LinceBoard ($FIRMA_ESPERADA). No se publica."
+            exit 1
+          fi
 
       - name: Crear la versión
         env:
