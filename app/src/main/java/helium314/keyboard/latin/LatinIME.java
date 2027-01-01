@@ -707,7 +707,14 @@ public class LatinIME extends InputMethodService implements
     }
 
     @Override
+    public void onUpdateCursorAnchorInfo(final android.view.inputmethod.CursorAnchorInfo info) {
+        super.onUpdateCursorAnchorInfo(info);
+        helium314.keyboard.keyboard.LupaCursor.alCambiarAncla(info);
+    }
+
+    @Override
     public void onFinishInputView(final boolean finishingInput) {
+        helium314.keyboard.keyboard.LupaCursor.ocultar();
         StatsUtils.onFinishInputView();
         mHandler.onFinishInputView(finishingInput);
         mStatsUtilsManager.onFinishInputView();

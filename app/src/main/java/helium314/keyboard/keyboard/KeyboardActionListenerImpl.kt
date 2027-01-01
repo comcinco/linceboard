@@ -26,6 +26,7 @@ import helium314.keyboard.latin.common.WordBreakIterator
 import helium314.keyboard.latin.common.combiningRange
 import helium314.keyboard.latin.common.stepsToCharCount
 import helium314.keyboard.latin.inputlogic.InputLogic
+import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.BackgroundGatheringCache
 import helium314.keyboard.latin.utils.GestureDataGatheringSettings
@@ -197,7 +198,7 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
     }
 
     override fun onHorizontalSpaceSwipe(steps: Int): Boolean = when (Settings.getValues().mSpaceSwipeHorizontal) {
-        KeyboardActionListener.SwipeAction.MOVE_CURSOR -> onMoveCursorHorizontally(steps)
+        KeyboardActionListener.SwipeAction.MOVE_CURSOR -> onMoveCursorHorizontally(steps).also { if (it) mostrarLupa() }
         KeyboardActionListener.SwipeAction.SWITCH_LANGUAGE -> onLanguageSlide(steps)
         KeyboardActionListener.SwipeAction.TOGGLE_NUMPAD -> {
             toggleLayout(LayoutDirective.Utility.NUMPAD, latinIME.currentAutoCapsState, latinIME.currentRecapitalizeState)
@@ -208,6 +209,17 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
             true
         }
         else -> false
+    }
+
+    /** Lupa con las letras a cada lado del cursor, mientras se mueve con la barra espaciadora. */
+    private fun mostrarLupa() {
+        val teclado = keyboardSwitcher.mainKeyboardView ?: return
+        try {
+            LupaCursor.mostrar(teclado, connection.getTextBeforeCursor(LupaCursor.LETRAS_LADO, 0),
+                connection.getTextAfterCursor(LupaCursor.LETRAS_LADO, 0))
+        } catch (e: Exception) {
+            Log.w("LupaCursor", "no se puede mostrar la lupa", e)
+        }
     }
 
     override fun onVerticalSpaceSwipe(steps: Int): Boolean = when (Settings.getValues().mSpaceSwipeVertical) {
@@ -242,6 +254,7 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
     }
 
     override fun onEndSpaceSwipe() {
+        LupaCursor.ocultar()
         initialSubtype = null
         subtypeSwitchCount = 0
     }

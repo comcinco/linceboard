@@ -345,3 +345,20 @@ Si en el móvil resulta lenta, se pasa el mismo algoritmo a C (opción C).
     - **Versión**: 0.9.2 no se publicó, porque la barra no cambiaba en Android 8 o
       superior. Sale como versionName 0.9.3, versionCode 4304. **APK**:
       `apk/LinceBoard_0.9.3-debug.apk`.
+13. ✅ **LinceBoard 0.9.4: lupa del cursor.**
+    - `keyboard/LupaCursor.kt`: al mover el cursor con la barra espaciadora
+      (`onHorizontalSpaceSwipe` → MOVE_CURSOR) se muestra una burbuja en forma de
+      píldora con las 12 letras de cada lado del cursor, sin pasar de línea. El
+      cursor va en el color de la tecla de acción. Se oculta al levantar el dedo
+      (`onEndSpaceSwipe`) y al cerrar el teclado.
+    - Un teclado no puede leer los píxeles de la app, así que dibuja el texto que
+      le da `getTextBeforeCursor`/`getTextAfterCursor`, con la tipografía del
+      teclado.
+    - La posición sale de `CursorAnchorInfo`: el teclado ya pedía las
+      actualizaciones con CURSOR_UPDATE_MONITOR y ahora LatinIME implementa
+      `onUpdateCursorAnchorInfo`. La burbuja va encima del cursor, sin bajar de la
+      parte de arriba del teclado. Si la app no informa, va centrada sobre el
+      teclado.
+    - La vista se añade a `android.R.id.content` de la ventana del teclado, como
+      las burbujas de las teclas. No recibe toques.
+    - Versión 0.9.4, versionCode 4305.
