@@ -50,12 +50,15 @@ jobs:
       - name: Preparar la clave de firma
         env:
           FIRMA: ${{ secrets.FIRMA_DEBUG_KEYSTORE }}
+          SECRETOS: ${{ toJSON(secrets) }}
         run: |
           if [ -n "$FIRMA" ]; then
             mkdir -p ~/.android
             echo "$FIRMA" | base64 -d > ~/.android/debug.keystore
             echo "Se firma con la clave guardada en FIRMA_DEBUG_KEYSTORE."
           else
+            # Diagnóstico: solo los nombres de los secretos que recibe el flujo, nunca sus valores.
+            echo "Secretos que recibe el flujo: $(echo "$SECRETOS" | jq -r 'keys | join(", ")')"
             echo "::error::Falta el secreto FIRMA_DEBUG_KEYSTORE (Settings → Secrets and variables → Actions → Repository secrets). Sin él, el APK no se instalaría encima de las versiones anteriores."
             exit 1
           fi
