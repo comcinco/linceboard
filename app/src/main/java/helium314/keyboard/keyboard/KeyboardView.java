@@ -53,6 +53,8 @@ public class KeyboardView extends View {
     private final int mDefaultKeyLabelFlags;
     private final float mKeyHintLetterPadding;
     private final String mKeyPopupHintLetter;
+    /** Cuánto se meten hacia dentro las pistas de las esquinas con las formas cápsula y cristal. */
+    private final float mMargenEsquina;
     private final float mKeyPopupHintLetterPadding;
     private final float mKeyShiftedLetterHintPadding;
     private final float mKeyTextShadowRadius;
@@ -112,11 +114,13 @@ public class KeyboardView extends View {
         if (this instanceof MoreSuggestionsView)
             mKeyBackground = mColors.selectAndColorDrawable(keyboardViewAttr, ColorType.MORE_SUGGESTIONS_WORD_BACKGROUND);
         else if (this instanceof PopupKeysKeyboardView)
-            mKeyBackground = mColors.selectAndColorDrawable(keyboardViewAttr, ColorType.POPUP_KEYS_BACKGROUND);
+            mKeyBackground = FormaTeclas.teclaEmergente(context, mColors,
+                    mColors.selectAndColorDrawable(keyboardViewAttr, ColorType.POPUP_KEYS_BACKGROUND));
         else
             mKeyBackground = conForma(context, ColorType.KEY_BACKGROUND,
                     mColors.selectAndColorDrawable(keyboardViewAttr, ColorType.KEY_BACKGROUND));
         mKeyBackground.getPadding(mKeyBackgroundPadding);
+        mMargenEsquina = FormaTeclas.margenEsquinaPx(context);
         mFunctionalKeyBackground = conForma(context, ColorType.FUNCTIONAL_KEY_BACKGROUND,
                 mColors.selectAndColorDrawable(keyboardViewAttr, ColorType.FUNCTIONAL_KEY_BACKGROUND));
         mSpacebarBackground = conForma(context, ColorType.SPACE_BAR_BACKGROUND,
@@ -182,6 +186,9 @@ public class KeyboardView extends View {
             mColors.setBackground(this, ColorType.MORE_SUGGESTIONS_BACKGROUND);
         } else if (keyboard instanceof PopupKeysKeyboard) {
             mColors.setBackground(this, ColorType.POPUP_KEYS_BACKGROUND);
+            // Panel de teclas emergentes con la forma elegida (el de la tecla intro es transparente y se deja).
+            final Drawable panel = FormaTeclas.panelEmergente(getContext(), mColors, getBackground());
+            if (panel != null) setBackground(panel);
         } else {
             // actual background color/drawable is applied to main_keyboard_frame
             setBackgroundColor(Color.TRANSPARENT);
@@ -518,7 +525,9 @@ public class KeyboardView extends View {
             final float adjustmentY = isFunctionalKeyAndRoundedStyle
                     ? hintBaseline * 0.5f
                     : params.mHintLabelVerticalAdjustment * labelCharHeight;
-            canvas.drawText(hintLabel, 0, hintLabel.length(), hintX, hintBaseline + adjustmentY, paint);
+            // En la esquina superior derecha, la pista se mete hacia dentro si la tecla tiene esquinas redondeadas.
+            final float esquina = key.hasHintLabel() ? 0f : mMargenEsquina;
+            canvas.drawText(hintLabel, 0, hintLabel.length(), hintX - esquina, hintBaseline + adjustmentY + esquina, paint);
         } else if (hintIcon != null) {
             int iconSize = (int) (key.selectHintTextSize(params) * mHintFontSizeMultiplier);
             boolean isFunctionalKeyAndRoundedStyle = mColors.getThemeStyle().equals(STYLE_ROUNDED) && (key.hasFunctionalBackground() || key.hasActionKeyBackground());
@@ -543,7 +552,8 @@ public class KeyboardView extends View {
                                       ? iconSize * 0.5f
                                       : params.mHintLabelVerticalAdjustment * iconSize;
             hintIcon.setColorFilter(key.selectHintTextColor(params), PorterDuff.Mode.MULTIPLY);
-            drawIcon(canvas, hintIcon, (int)hintX, (int)(hintBaseline + adjustmentY), iconSize, iconSize);
+            final float esquina = key.hasHintLabel() ? 0f : mMargenEsquina;
+            drawIcon(canvas, hintIcon, (int)(hintX - esquina), (int)(hintBaseline + adjustmentY + esquina), iconSize, iconSize);
         } else if (key.getPopupKeys() != null && ! key.hasNoPanelAutoPopupKey()
                         && (key.hasActionKeyBackground() || key.getBackgroundType() == Key.BACKGROUND_TYPE_FUNCTIONAL)) {
             drawKeyPopupHint(key, canvas, paint, params);
@@ -588,7 +598,7 @@ public class KeyboardView extends View {
             hintX = keyWidth - mKeyHintLetterPadding - TypefaceUtils.getReferenceCharWidth(paint) / 2.0f;
         }
         final float hintY = keyHeight - mKeyPopupHintLetterPadding;
-        canvas.drawText(mKeyPopupHintLetter, hintX, hintY, paint);
+        canvas.drawText(mKeyPopupHintLetter, hintX - mMargenEsquina, hintY - mMargenEsquina, paint);
     }
 
     protected static void drawIcon(@NonNull final Canvas canvas,@NonNull final Drawable icon,

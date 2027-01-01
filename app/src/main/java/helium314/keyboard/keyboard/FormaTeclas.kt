@@ -34,6 +34,52 @@ object FormaTeclas {
         context.prefs().getString(Settings.PREF_KEY_SHAPE, Defaults.PREF_KEY_SHAPE)
             ?.takeIf { it in FORMAS } ?: ESTANDAR
 
+    /** Desplazamiento hacia dentro de las pistas de las esquinas: lo que ocupa la curva de la esquina, más un poco. */
+    @JvmStatic
+    fun margenEsquinaPx(context: Context): Float =
+        if (forma(context) == ESTANDAR) 0f else RADIO_DP * 0.38f * context.resources.displayMetrics.density
+
+    /**
+     * Fondo del panel de teclas emergentes (al mantener pulsada una tecla), o null para dejar el de HeliBoard.
+     * Con [actual] transparente (panel de la tecla intro) también se deja.
+     */
+    @JvmStatic
+    fun panelEmergente(context: Context, colors: Colors, actual: Drawable?): Drawable? {
+        val forma = forma(context)
+        if (forma == ESTANDAR) return null
+        if (actual is android.graphics.drawable.ColorDrawable && actual.alpha == 0) return null
+        val d = context.resources.displayMetrics.density
+        val base = colors.get(ColorType.POPUP_KEYS_BACKGROUND)
+        return GradientDrawable().apply {
+            cornerRadius = 16 * d
+            if (forma == CAPSULA) {
+                setColors(intArrayOf(realce(base, 0.06f), base))
+                orientation = GradientDrawable.Orientation.TOP_BOTTOM
+                setStroke(d.toInt().coerceAtLeast(1), ColorUtils.blendARGB(base, Color.BLACK, 0.3f))
+            } else {
+                setColor(ColorUtils.setAlphaComponent(realce(base, 0.04f), 0xEE))
+                setStroke(d.toInt().coerceAtLeast(1), Color.argb(60, 255, 255, 255))
+            }
+        }
+    }
+
+    /** Tecla dentro del panel emergente: sin fondo, y la elegida resaltada con el color de acento y esquinas redondeadas. */
+    @JvmStatic
+    fun teclaEmergente(context: Context, colors: Colors, original: Drawable): Drawable {
+        val forma = forma(context)
+        if (forma == ESTANDAR) return original
+        val d = context.resources.displayMetrics.density
+        val acento = colors.get(ColorType.ACTION_KEY_BACKGROUND)
+        val elegida = rect(if (forma == CAPSULA) acento else ColorUtils.setAlphaComponent(acento, 0xCC), d).apply {
+            cornerRadius = 10 * d
+            if (forma == CRISTAL) setStroke(d.toInt().coerceAtLeast(1), Color.argb(80, 255, 255, 255))
+        }
+        return StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), elegida)
+            addState(intArrayOf(), GradientDrawable().apply { setColor(Color.TRANSPARENT); setSize((44 * d).toInt(), (44 * d).toInt()) })
+        }
+    }
+
     @JvmStatic
     fun radioTecladoPx(context: Context): Float = RADIO_TECLADO_DP * context.resources.displayMetrics.density
 

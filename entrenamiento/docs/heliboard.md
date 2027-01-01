@@ -298,3 +298,16 @@ Si en el móvil resulta lenta, se pasa el mismo algoritmo a C (opción C).
     - **Sin comprobar a la vista**: solo se ha comprobado que compila, porque no
       hay emulador.
     - **APK**: `apk/LinceBoard_0.9-formas-debug.apk`.
+11. ✅ **0.9.1**.
+    - **Símbolos de las esquinas**: con cápsula o cristal, la pista de la esquina
+      superior derecha y los puntos suspensivos de la inferior se desplazan
+      hacia dentro 0,38 veces el radio (unos 4,6 dp), para que no queden fuera
+      de la curva.
+    - **Teclas emergentes** (al mantener pulsada una tecla) con la forma elegida:
+      - panel de esquinas de 16 dp: degradado con filo oscuro en cápsula,
+        translúcido con filo de luz en cristal;
+      - la tecla elegida se resalta con el color de acento y esquinas de 10 dp;
+      - el panel de la tecla intro se deja como estaba.
+    - **Versión**: versionName 0.9.1, versionCode 4302. Las migraciones de
+      HeliBoard llegan hasta 4201, así que no se ejecuta ninguna.
+    - **APK**: `apk/LinceBoard_0.9.1-debug.apk`.
