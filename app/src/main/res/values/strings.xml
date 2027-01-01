@@ -1356,9 +1356,22 @@ New dictionary:
     <string name="estado_activo">Keyboard active</string>
     <string name="estado_sin_elegir">Keyboard not selected</string>
     <string name="estado_sin_activar">Keyboard not enabled</string>
-    <string name="estado_privacidad">Everything is computed on the phone. Nothing leaves it.</string>
+    <string name="estado_privacidad">What you type is processed on the phone and never leaves it.</string>
     <string name="probar_teclado">Try the keyboard</string>
     <string name="probar_aqui">Try typing here</string>
     <string name="elegir_teclado">Select LinceBoard</string>
     <string name="activar_teclado">Enable LinceBoard</string>
+    <string name="actualizacion_disponible">New version %s</string>
+    <string name="actualizar">Update</string>
+    <string name="actualizar_permiso">Allow installing apps from LinceBoard, then tap «Update» again.</string>
+    <string name="actualizar_descargando">Downloading… %d %%</string>
+    <string name="actualizar_instalando">Installing…</string>
+    <string name="actualizar_reintentar">Retry</string>
+    <string name="actualizar_ver_notas">What\'s new</string>
+    <string name="buscar_actualizaciones">Check for updates</string>
+    <string name="buscar_actualizaciones_buscando">Checking…</string>
+    <string name="buscar_actualizaciones_al_dia">You have the latest version</string>
+    <string name="buscar_actualizaciones_resumen">Checks GitHub for a new version</string>
+    <string name="actualizar_automatico">Check for updates when opening settings</string>
+    <string name="actualizar_automatico_resumen">At most once a day. Only connects to GitHub.</string>
 </resources>

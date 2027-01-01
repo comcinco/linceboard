@@ -13,8 +13,8 @@ android {
         applicationId = "es.linceboard"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4309
-        versionName = "0.9.8"
+        versionCode = 4310
+        versionName = "0.9.9"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))

@@ -6,7 +6,7 @@
 
 <p align="center">
   Teclado para Android en <b>español de España</b> que adivina la palabra que estás escribiendo y la siguiente.<br>
-  Sin internet, sin cuentas y sin enviar nada: todo pasa dentro del teléfono.
+  Sin cuentas y sin enviar nada de lo que escribes: todo pasa dentro del teléfono.
 </p>
 
 <p align="center">
@@ -26,9 +26,10 @@ Mientras escribes, el teclado hace estas cosas:
 - **Corrige erratas**, incluso cuando se te olvida el espacio entre dos palabras y además te equivocas en la segunda. Por ejemplo, «buenosdisa» pasa a «buenos días».
 - **Agranda las teclas que probablemente vas a pulsar.** No se ve: las teclas parecen iguales, pero la zona que responde al dedo crece un poco en las letras que el modelo espera y se reduce en las improbables. Así se fallan menos pulsaciones.
 
-## Privacidad: nada sale del teléfono
+## Privacidad: lo que escribes no sale del teléfono
 
-- La app **no tiene permiso de acceso a internet**. Android no la deja conectarse a nada, así que no puede enviar lo que escribes aunque quisiera.
+- Lo que escribes, el modelo y la predicción nunca usan internet.
+- La única conexión es para **buscar actualizaciones en GitHub**. Se hace solo desde los ajustes, como mucho una vez al día, y se puede desactivar en *Acerca de*. Solo pide a GitHub la última versión publicada y, si tú quieres, descarga su APK. Antes de instalarla comprueba que está firmada con la misma clave que la app instalada.
 - El modelo, el diccionario y todo lo que aprende de ti se guardan y se calculan en el móvil.
 - No hay anuncios, ni cuentas, ni estadísticas de uso.
 

@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings.screens
 
+import helium314.keyboard.settings.Actualizador
+import android.net.Uri
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.collectAsState
 import android.content.Context
 import android.content.Intent
 import android.view.inputmethod.InputMethodManager
@@ -123,6 +128,7 @@ fun MainSettingsScreen(
                 .padding(horizontal = 16.dp)
         ) {
             TarjetaEstado()
+            TarjetaActualizacion()
             Spacer(Modifier.height(14.dp))
             secciones.chunked(2).forEach { fila ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(bottom = 10.dp),
@@ -222,6 +228,72 @@ private fun TarjetaEstado() {
                     Estado.SIN_ELEGIR -> R.string.elegir_teclado
                     Estado.SIN_ACTIVAR -> R.string.activar_teclado
                 }), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+/** Aviso de versión nueva en GitHub, con el botón para actualizar y el progreso. */
+@Composable
+private fun TarjetaActualizacion() {
+    val ctx = LocalContext.current
+    LaunchedEffect(Unit) { Actualizador.buscarSiToca(ctx) }
+    val est by Actualizador.estado.collectAsState()
+    val version = when (val e = est) {
+        is Actualizador.Estado.Disponible -> e.version
+        is Actualizador.Estado.Descargando -> e.version
+        is Actualizador.Estado.Instalando -> e.version
+        is Actualizador.Estado.Permiso -> e.version
+        is Actualizador.Estado.Error -> e.version
+        else -> null
+    } ?: return
+    val forma = RoundedCornerShape(22.dp)
+    Column(
+        Modifier.fillMaxWidth().padding(top = 12.dp).clip(forma).background(ColoresLince.tarjeta)
+            .border(BorderStroke(1.dp, ColoresLince.activo.copy(alpha = 0.35f)), forma)
+            .padding(18.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(9.dp).background(ColoresLince.activo, CircleShape))
+            Text(stringResource(R.string.actualizacion_disponible, version.nombre), fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp, modifier = Modifier.padding(start = 10.dp))
+        }
+        val notas = version.notas.lines().map { it.trim().removePrefix("-").removePrefix("*").trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }.take(3)
+            .joinToString("\n") { "• " + it.replace("**", "").replace("`", "") }
+        if (notas.isNotEmpty())
+            Text(notas, fontSize = 12.5.sp, color = ColoresLince.textoSuave, maxLines = 6, overflow = TextOverflow.Ellipsis,
+                lineHeight = 17.sp, modifier = Modifier.padding(top = 6.dp))
+        when (val e = est) {
+            is Actualizador.Estado.Descargando -> {
+                LinearProgressIndicator(progress = { e.progreso }, color = ColoresLince.acento, trackColor = ColoresLince.borde,
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp))
+                Text(stringResource(R.string.actualizar_descargando, (e.progreso * 100).toInt()), fontSize = 12.sp,
+                    color = ColoresLince.textoSuave, modifier = Modifier.padding(top = 6.dp))
+            }
+            is Actualizador.Estado.Instalando ->
+                Text(stringResource(R.string.actualizar_instalando), fontSize = 12.5.sp, modifier = Modifier.padding(top = 12.dp))
+            else -> {
+                if (e is Actualizador.Estado.Error)
+                    Text(e.mensaje, fontSize = 12.5.sp, color = ColoresLince.acento, modifier = Modifier.padding(top = 8.dp))
+                if (e is Actualizador.Estado.Permiso)
+                    Text(stringResource(R.string.actualizar_permiso), fontSize = 12.5.sp, color = ColoresLince.acento,
+                        modifier = Modifier.padding(top = 8.dp))
+                Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(
+                        onClick = { Actualizador.actualizar(ctx, version) },
+                        colors = ButtonDefaults.buttonColors(containerColor = ColoresLince.acento, contentColor = Color(0xFF1A1A1A)),
+                    ) {
+                        Text(stringResource(if (e is Actualizador.Estado.Error) R.string.actualizar_reintentar else R.string.actualizar),
+                            fontWeight = FontWeight.SemiBold)
+                    }
+                    TextButton(onClick = {
+                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Actualizador.URL_VERSIONES))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }, modifier = Modifier.padding(start = 6.dp)) {
+                        Text(stringResource(R.string.actualizar_ver_notas), color = ColoresLince.textoSuave)
+                    }
+                }
             }
         }
     }

@@ -448,3 +448,23 @@ Si en el móvil resulta lenta, se pasa el mismo algoritmo a C (opción C).
     - Al cambiar de paquete, Android la trata como una aplicación nueva: hay que
       desinstalar la anterior. Los ajustes se pasan con la copia de seguridad.
     - Versión 0.9.8, versionCode 4309.
+18. ✅ **LinceBoard 0.9.9: actualizaciones desde GitHub** (`settings/Actualizador.kt`).
+    - **Búsqueda**:
+      - consulta `GET api.github.com/repos/comcinco/linceboard/releases/latest`
+        (con `User-Agent: LinceBoard`), y compara `tag_name` con `VERSION_NAME`
+        número a número;
+      - automática al abrir la pantalla principal de ajustes, como mucho cada 24 h,
+        salvo que `actualizar_automatico` esté desactivado. También se puede buscar
+        a mano desde *Acerca de*.
+    - **Descarga**: a `cache/actualizacion/`, siguiendo a mano las redirecciones
+      a `objects.githubusercontent.com`.
+    - **Comprobaciones**: el paquete es el mismo, el versionCode es mayor y las
+      huellas SHA-256 de los certificados son iguales a las de la app instalada.
+    - **Instalación**: con una sesión de `PackageInstaller`. El resultado llega a
+      `ReceptorInstalacion`, que no se exporta. Si Android pide confirmación
+      (`STATUS_PENDING_USER_ACTION`), se abre su diálogo. En Android 8 y posteriores,
+      la primera vez se pide el permiso de instalar aplicaciones desconocidas.
+    - **Permisos nuevos**: `INTERNET` y `REQUEST_INSTALL_PACKAGES`. La red solo se
+      usa desde los ajustes, nunca desde el servicio del teclado. El README y la
+      tarjeta de estado se han corregido para decirlo.
+    - Versión 0.9.9, versionCode 4310.

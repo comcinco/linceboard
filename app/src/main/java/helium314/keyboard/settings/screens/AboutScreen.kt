@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings.screens
 
+import helium314.keyboard.settings.preferences.SwitchPreference
+import helium314.keyboard.settings.Actualizador
+import androidx.compose.runtime.collectAsState
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -54,6 +57,8 @@ fun AboutScreen(
     val items = listOf(
         SettingsWithoutKey.APP,
         SettingsWithoutKey.VERSION,
+        SettingsWithoutKey.BUSCAR_ACTUALIZACIONES,
+        Actualizador.PREF_AUTOMATICO,
         SettingsWithoutKey.LICENSE,
         SettingsWithoutKey.HIDDEN_FEATURES,
         SettingsWithoutKey.GITHUB_WIKI,
@@ -94,6 +99,25 @@ fun createAboutSettings(context: Context) = listOf(
             },
             icon = R.drawable.ic_settings_about_version
         )
+    },
+    Setting(context, SettingsWithoutKey.BUSCAR_ACTUALIZACIONES, R.string.buscar_actualizaciones, R.string.buscar_actualizaciones_resumen) {
+        val ctx = LocalContext.current
+        val est by Actualizador.estado.collectAsState()
+        Preference(
+            name = it.title,
+            description = when (val e = est) {
+                is Actualizador.Estado.Buscando -> stringResource(R.string.buscar_actualizaciones_buscando)
+                is Actualizador.Estado.AlDia -> stringResource(R.string.buscar_actualizaciones_al_dia)
+                is Actualizador.Estado.Disponible -> stringResource(R.string.actualizacion_disponible, e.version.nombre)
+                is Actualizador.Estado.Error -> e.mensaje
+                else -> it.description
+            },
+            onClick = { Actualizador.buscar(ctx) },
+            icon = R.drawable.ic_settings_about_version
+        )
+    },
+    Setting(context, Actualizador.PREF_AUTOMATICO, R.string.actualizar_automatico, R.string.actualizar_automatico_resumen) {
+        SwitchPreference(it, true)
     },
     Setting(context, SettingsWithoutKey.LICENSE, R.string.license, R.string.gnu_gpl) {
         val ctx = LocalContext.current

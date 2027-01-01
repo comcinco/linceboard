@@ -583,9 +583,22 @@
     <string name="estado_activo">Teclado activo</string>
     <string name="estado_sin_elegir">Teclado sin elegir</string>
     <string name="estado_sin_activar">Teclado sin activar</string>
-    <string name="estado_privacidad">Todo se calcula en el teléfono. Nada sale de él.</string>
+    <string name="estado_privacidad">Lo que escribes se procesa en el teléfono y nunca sale de él.</string>
     <string name="probar_teclado">Probar el teclado</string>
     <string name="probar_aqui">Prueba a escribir aquí</string>
     <string name="elegir_teclado">Elegir LinceBoard</string>
     <string name="activar_teclado">Activar LinceBoard</string>
+    <string name="actualizacion_disponible">Nueva versión %s</string>
+    <string name="actualizar">Actualizar</string>
+    <string name="actualizar_permiso">Permite instalar aplicaciones desde LinceBoard y vuelve a tocar «Actualizar».</string>
+    <string name="actualizar_descargando">Descargando… %d %%</string>
+    <string name="actualizar_instalando">Instalando…</string>
+    <string name="actualizar_reintentar">Reintentar</string>
+    <string name="actualizar_ver_notas">Ver novedades</string>
+    <string name="buscar_actualizaciones">Buscar actualizaciones</string>
+    <string name="buscar_actualizaciones_buscando">Buscando…</string>
+    <string name="buscar_actualizaciones_al_dia">Tienes la última versión</string>
+    <string name="buscar_actualizaciones_resumen">Comprueba en GitHub si hay una versión nueva</string>
+    <string name="actualizar_automatico">Buscar actualizaciones al abrir los ajustes</string>
+    <string name="actualizar_automatico_resumen">Como mucho una vez al día. Solo se conecta a GitHub.</string>
 </resources>
