@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Burbuja redonda para la vista previa de la tecla pulsada (estilo fluido).
+    El color lo pone Colors (KEY_PREVIEW_BACKGROUND) con un filtro de color.
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#F6F8FA" />
+    <!-- Tamaño de referencia (se usa para escalar textos largos); el real lo fija KeyPreviewChoreographer. -->
+    <size android:width="48dp" android:height="48dp" />
+</shape>
