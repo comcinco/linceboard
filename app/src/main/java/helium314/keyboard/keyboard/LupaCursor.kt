@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.keyboard
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.CursorAnchorInfo
 import android.widget.FrameLayout
 import helium314.keyboard.latin.R
@@ -30,6 +34,7 @@ object LupaCursor {
     private const val ANCHO_DP = 188f
     private const val ALTO_DP = 60f
     private const val SEPARACION_DP = 10f
+    private const val DURACION_MS = 140L
 
     private var vista: VistaLupa? = null
     private var ancla: CursorAnchorInfo? = null
@@ -39,7 +44,7 @@ object LupaCursor {
     @JvmStatic
     fun alCambiarAncla(info: CursorAnchorInfo?) {
         ancla = info
-        if (visible) vista?.let { colocar(it) }
+        if (visible) vista?.let { colocar(it, animar = true) }
     }
 
     /** El cursor se ha movido con la barra espaciadora: muestra o actualiza la lupa. */
@@ -48,10 +53,9 @@ object LupaCursor {
         val contenido = teclado.rootView?.findViewById<ViewGroup>(android.R.id.content) ?: return
         val v = vista?.takeIf { it.parent === contenido && it.colores === Settings.getValues().mColors }
             ?: crear(teclado.context, contenido)
-        v.antes = antes?.toString()?.substringAfterLast('\n').orEmpty()
-        v.despues = despues?.toString()?.substringBefore('\n').orEmpty()
-        v.invalidate()
-        colocar(v)
+        v.actualizar(antes?.toString()?.substringAfterLast('\n').orEmpty(),
+            despues?.toString()?.substringBefore('\n').orEmpty(), animar = visible)
+        colocar(v, animar = visible)
         if (!visible) {
             visible = true
             v.animate().cancel()
@@ -83,7 +87,7 @@ object LupaCursor {
     }
 
     /** Encima del cursor del texto; si no se sabe dónde está, o quedaría sobre el teclado, justo encima del teclado. */
-    private fun colocar(v: VistaLupa) {
+    private fun colocar(v: VistaLupa, animar: Boolean) {
         val contenido = v.parent as? View ?: return
         val d = v.resources.displayMetrics.density
         val ancho = ANCHO_DP * d
@@ -105,14 +109,70 @@ object LupaCursor {
             x = p[0] - origen[0]
             y = minOf(p[1] - origen[1] - alto - separacion, y)
         }
-        v.x = (x - ancho / 2).coerceIn(separacion, maxOf(separacion, contenido.width - ancho - separacion))
-        v.y = maxOf(0f, y)
+        val nx = (x - ancho / 2).coerceIn(separacion, maxOf(separacion, contenido.width - ancho - separacion))
+        val ny = maxOf(0f, y)
+        v.moverA(nx, ny, animar)
     }
 
     @SuppressLint("ViewConstructor")
     private class VistaLupa(context: Context) : View(context) {
-        var antes = ""
-        var despues = ""
+        private var antes = ""
+        private var despues = ""
+        /** Desplazamiento del texto, que se anima hasta 0: el texto se desliza bajo el cursor en vez de saltar. */
+        private var desplazamiento = 0f
+        private var animTexto: ValueAnimator? = null
+        private var animPosicion: ValueAnimator? = null
+
+        /**
+         * Nuevo texto a cada lado del cursor. Si el cursor ha avanzado o retrocedido unas letras, el texto
+         * empieza donde estaba y se desliza hasta su sitio.
+         */
+        fun actualizar(nuevoAntes: String, nuevoDespues: String, animar: Boolean) {
+            var salto = 0f
+            if (animar) {
+                val k = letrasMovidas(antes, despues, nuevoAntes, nuevoDespues)
+                salto = when {
+                    k > 0 -> texto.measureText(despues, 0, minOf(k, despues.length))
+                    k < 0 -> -texto.measureText(antes, maxOf(0, antes.length + k), antes.length)
+                    else -> 0f
+                }
+            }
+            antes = nuevoAntes
+            despues = nuevoDespues
+            val desde = desplazamiento + salto
+            animTexto?.cancel()
+            if (desde == 0f) { desplazamiento = 0f; invalidate(); return }
+            animTexto = ValueAnimator.ofFloat(desde, 0f).apply {
+                duration = DURACION_MS
+                interpolator = DecelerateInterpolator(1.6f)
+                addUpdateListener { desplazamiento = it.animatedValue as Float; invalidate() }
+                start()
+            }
+        }
+
+        /** Letras que ha avanzado (positivo) o retrocedido (negativo) el cursor; 0 si no se sabe. */
+        private fun letrasMovidas(a: String, d: String, na: String, nd: String): Int {
+            if (a == na && d == nd) return 0
+            for (k in 1..d.length) if ((a + d.substring(0, k)).endsWith(na) && d.substring(k).let { nd.startsWith(it) || it.startsWith(nd) }) return k
+            for (k in 1..a.length) if ((a.substring(a.length - k) + d).startsWith(nd) && a.substring(0, a.length - k).let { na.endsWith(it) || it.endsWith(na) }) return -k
+            return 0
+        }
+
+        /** Mueve la lupa; si ya está a la vista, con una animación corta en vez de un salto. */
+        fun moverA(nx: Float, ny: Float, animar: Boolean) {
+            animPosicion?.cancel()
+            if (!animar || (x == nx && y == ny)) { x = nx; y = ny; return }
+            val x0 = x; val y0 = y
+            animPosicion = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = DURACION_MS
+                interpolator = DecelerateInterpolator(1.6f)
+                addUpdateListener {
+                    val f = it.animatedValue as Float
+                    x = x0 + (nx - x0) * f; y = y0 + (ny - y0) * f
+                }
+                start()
+            }
+        }
         private val d = resources.displayMetrics.density
         val colores = Settings.getValues().mColors
         private val fondo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = opaco(colores.get(ColorType.KEY_BACKGROUND)) }
@@ -138,6 +198,15 @@ object LupaCursor {
             elevation = 8f * d
         }
 
+        /** El texto se desvanece hacia los bordes de la lupa, así no se corta de golpe. */
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            super.onSizeChanged(w, h, oldw, oldh)
+            val c = texto.color
+            val nada = Color.argb(0, Color.red(c), Color.green(c), Color.blue(c))
+            texto.shader = LinearGradient(0f, 0f, w.toFloat(), 0f, intArrayOf(nada, c, c, nada),
+                floatArrayOf(0.04f, 0.2f, 0.8f, 0.96f), Shader.TileMode.CLAMP)
+        }
+
         override fun onDraw(canvas: Canvas) {
             val w = width.toFloat(); val h = height.toFloat()
             rect.set(0f, 0f, w, h)
@@ -146,12 +215,10 @@ object LupaCursor {
             canvas.drawRoundRect(rect, h / 2, h / 2, borde)
 
             val cx = w / 2
-            val hueco = 4f * d
             val base = h / 2 - (texto.descent() + texto.ascent()) / 2
-            texto.textAlign = Paint.Align.RIGHT
-            canvas.drawText(antes, cx - hueco, base, texto)
+            // Todo el texto seguido, con el punto del cursor en el centro (más el desplazamiento animado).
             texto.textAlign = Paint.Align.LEFT
-            canvas.drawText(despues, cx + hueco, base, texto)
+            canvas.drawText(antes + despues, cx - texto.measureText(antes) + desplazamiento, base, texto)
             canvas.drawLine(cx, h * 0.2f, cx, h * 0.8f, cursor)
         }
 

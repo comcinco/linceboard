@@ -65,6 +65,8 @@ fun AppearanceScreen(
         Settings.PREF_ACCENT_SHIFTED_ICON,
         Settings.PREF_CUSTOM_ICON_NAMES,
         Settings.PREF_KEY_SHAPE,
+        Settings.PREF_ALTURA_BURBUJA,
+        Settings.PREF_ALTURA_EMERGENTE,
         Settings.PREF_THEME_KEY_BORDERS,
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
             Settings.PREF_THEME_DAY_NIGHT else null,
@@ -322,6 +324,24 @@ fun createAppearanceSettings(context: Context) = listOf(
             if (it != FormaTeclas.ESTANDAR) ctx.prefs().edit { putBoolean(Settings.PREF_THEME_KEY_BORDERS, true) }
             KeyboardSwitcher.getInstance().setThemeNeedsReload()
         }
+    },
+    Setting(context, Settings.PREF_ALTURA_BURBUJA, R.string.altura_burbuja, R.string.altura_burbuja_resumen) { setting ->
+        SliderPreference(
+            name = setting.title,
+            key = setting.key,
+            default = Defaults.PREF_ALTURA_BURBUJA,
+            range = 0.8f..2.5f,
+            description = { "${(100 * it).toInt()} %" }
+        ) { }
+    },
+    Setting(context, Settings.PREF_ALTURA_EMERGENTE, R.string.altura_emergente, R.string.altura_emergente_resumen) { setting ->
+        SliderPreference(
+            name = setting.title,
+            key = setting.key,
+            default = Defaults.PREF_ALTURA_EMERGENTE,
+            range = 0f..1.5f,
+            description = { "+${(100 * it).toInt()} %" }
+        ) { }
     },
     Setting(context, Settings.PREF_KEY_FONT, R.string.key_font) { setting ->
         val items = listOf(stringResource(R.string.key_font_system) to Defaults.PREF_KEY_FONT) +

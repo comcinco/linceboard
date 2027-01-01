@@ -188,7 +188,10 @@ public class KeyboardView extends View {
             mColors.setBackground(this, ColorType.POPUP_KEYS_BACKGROUND);
             // Panel de teclas emergentes con la forma elegida (el de la tecla intro es transparente y se deja).
             final Drawable panel = FormaTeclas.panelEmergente(getContext(), mColors, getBackground());
-            if (panel != null) setBackground(panel);
+            if (panel != null) {
+                setBackground(panel);
+                setElevation(FormaTeclas.elevacionEmergentePx(getContext()));
+            }
         } else {
             // actual background color/drawable is applied to main_keyboard_frame
             setBackgroundColor(Color.TRANSPARENT);

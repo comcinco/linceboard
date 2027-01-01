@@ -80,7 +80,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
-          apk=$(ls app/build/outputs/apk/debug/LinceBoard_*-debug.apk)
+          apk=$(ls app/build/outputs/apk/debug/LinceBoard_*.apk)
           # Se firma aquí de forma explícita con la clave de LinceBoard (Gradle puede usar otra en el servidor).
           bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           salida="LinceBoard_${{ steps.version.outputs.nombre }}.apk"

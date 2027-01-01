@@ -114,6 +114,8 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_FONT_SCALE = "font_scale";
     public static final String PREF_KEY_FONT = "key_font";
     public static final String PREF_KEY_SHAPE = "key_shape";
+    public static final String PREF_ALTURA_BURBUJA = "altura_burbuja";
+    public static final String PREF_ALTURA_EMERGENTE = "altura_emergente";
     public static final String PREF_HINT_FONT_SCALE = "hint_font_scale";
     public static final String PREF_EMOJI_FONT_SCALE = "emoji_font_scale";
     public static final String PREF_EMOJI_KEY_FIT = "emoji_key_fit";

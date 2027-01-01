@@ -101,6 +101,10 @@ object Defaults {
     const val PREF_FONT_SCALE = DEFAULT_SIZE_SCALE
     const val PREF_KEY_FONT = "sistema"
     const val PREF_KEY_SHAPE = "estandar"
+    /** Altura de la burbuja de la tecla pulsada, en alturas de tecla sobre la tecla. */
+    const val PREF_ALTURA_BURBUJA = 1.3f
+    /** Cuánto más sube el panel de tecla mantenida, en alturas de tecla. */
+    const val PREF_ALTURA_EMERGENTE = 0.4f
     const val PREF_HINT_FONT_SCALE = DEFAULT_SIZE_SCALE
     const val PREF_EMOJI_FONT_SCALE = DEFAULT_SIZE_SCALE
     const val PREF_EMOJI_KEY_FIT = true

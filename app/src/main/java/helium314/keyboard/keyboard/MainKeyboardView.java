@@ -529,7 +529,9 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         // aligned with the bottom edge of the visible part of the key preview.
         // {@code mPreviewVisibleOffset} has been set appropriately in
         // {@link KeyboardView#showKeyPreview(PointerTracker)}.
-        final int pointY = key.getY() + mKeyPreviewDrawParams.getVisibleOffset();
+        // LinceBoard: el panel sube lo elegido en Apariencia por encima de la posición de siempre.
+        final int pointY = key.getY() + mKeyPreviewDrawParams.getVisibleOffset()
+                - Math.round(key.getHeight() * Settings.getValues().mAlturaEmergente);
         popupKeysKeyboardView.showPopupKeysPanel(this, this, pointX, pointY, mKeyboardActionListener);
         return popupKeysKeyboardView;
     }

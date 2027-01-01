@@ -13,8 +13,8 @@ android {
         applicationId = "es.linceboard"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4305
-        versionName = "0.9.4"
+        versionCode = 4306
+        versionName = "0.9.5"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
@@ -66,7 +66,7 @@ android {
             }
             variant.outputs.forEach { output ->
                 if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
-                    output.outputFileName = "LinceBoard_${defaultConfig.versionName}-${variant.buildType}.apk"
+                    output.outputFileName = "LinceBoard_${defaultConfig.versionName}.apk"
                 }
             }
         }

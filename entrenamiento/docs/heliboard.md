@@ -362,3 +362,23 @@ Si en el móvil resulta lenta, se pasa el mismo algoritmo a C (opción C).
     - La vista se añade a `android.R.id.content` de la ventana del teclado, como
       las burbujas de las teclas. No recibe toques.
     - Versión 0.9.4, versionCode 4305.
+14. ✅ **LinceBoard 0.9.5: lupa suave, teclas emergentes y alturas.**
+    - **Lupa**:
+      - Al llegar texto nuevo se calcula cuántas letras se ha movido el cursor.
+        El texto empieza desplazado el ancho de esas letras y se anima hasta 0
+        (140 ms, desaceleración). Si llega otro paso a media animación, se suma
+        al desplazamiento que queda.
+      - La posición se anima igual.
+      - El texto se desvanece en los bordes con un `LinearGradient`.
+    - **Panel de tecla mantenida** (`FormaTeclas.panelEmergente`):
+      - Usa siempre el color de la burbuja (`KEY_PREVIEW_BACKGROUND`, opaco),
+        esquinas de 24 dp y una elevación de 6 dp.
+      - La tecla elegida lleva el color de acento con las mismas esquinas.
+    - **Alturas** (`Settings.PREF_ALTURA_BURBUJA` = 1,3 y
+      `PREF_ALTURA_EMERGENTE` = 0,4, en alturas de tecla, con deslizadores en
+      Apariencia):
+      - `KeyPreviewChoreographer` coloca la burbuja a esa altura;
+      - `MainKeyboardView.showPopupKeysKeyboard` sube el panel esa fracción de la
+        altura de la tecla.
+    - El APK se llama `LinceBoard_<versión>.apk`, sin «-debug».
+    - Versión 0.9.5, versionCode 4306.

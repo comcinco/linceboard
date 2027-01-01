@@ -42,7 +42,6 @@ public final class KeyPreviewChoreographer {
     /** Diámetro de la burbuja, en anchos de tecla. */
     private static final float DIAMETRO_BURBUJA = 1.45f;
     /** Altura del centro de la burbuja sobre el centro de la tecla, en altos de tecla. */
-    private static final float ALTURA_BURBUJA = 1.3f;
     /** Cuánto sube la burbuja durante la entrada, en altos de tecla. */
     private static final float SUBIDA = 0.35f;
     private static final float ESCALA_INICIAL = 0.7f;
@@ -141,7 +140,9 @@ public final class KeyPreviewChoreographer {
         colors.setBackground(keyPreviewView, ColorType.KEY_PREVIEW_BACKGROUND);
 
         // La burbuja se centra una fila por encima del centro de la tecla.
-        int previewY = Math.round(key.getY() + key.getHeight() / 2f - key.getHeight() * ALTURA_BURBUJA - previewHeight / 2f)
+        // Altura elegida en Apariencia (alturas de tecla entre el centro de la tecla y el de la burbuja).
+        final float alturaBurbuja = helium314.keyboard.latin.settings.Settings.getValues().mAlturaBurbuja;
+        int previewY = Math.round(key.getY() + key.getHeight() / 2f - key.getHeight() * alturaBurbuja - previewHeight / 2f)
                 - mParams.mPreviewOffset + CoordinateUtils.y(originCoords);
 
         ViewLayoutUtils.placeViewAt(keyPreviewView, previewX, previewY, previewWidth, previewHeight);

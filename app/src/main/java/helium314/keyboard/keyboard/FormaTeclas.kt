@@ -28,6 +28,8 @@ object FormaTeclas {
 
     private const val RADIO_DP = 12f
     private const val RADIO_TECLADO_DP = 20f
+    /** Esquinas del panel de tecla mantenida y de su tecla elegida: píldora, como la burbuja. */
+    private const val RADIO_EMERGENTE_DP = 24f
 
     @JvmStatic
     fun forma(context: Context): String =
@@ -45,35 +47,27 @@ object FormaTeclas {
      */
     @JvmStatic
     fun panelEmergente(context: Context, colors: Colors, actual: Drawable?): Drawable? {
-        val forma = forma(context)
-        if (forma == ESTANDAR) return null
         if (actual is android.graphics.drawable.ColorDrawable && actual.alpha == 0) return null
         val d = context.resources.displayMetrics.density
-        val base = colors.get(ColorType.POPUP_KEYS_BACKGROUND)
+        // Igual que la burbuja de la tecla pulsada: su mismo color, opaco, y forma de píldora.
+        val base = colors.get(ColorType.KEY_PREVIEW_BACKGROUND)
         return GradientDrawable().apply {
-            cornerRadius = 16 * d
-            if (forma == CAPSULA) {
-                setColors(intArrayOf(realce(base, 0.06f), base))
-                orientation = GradientDrawable.Orientation.TOP_BOTTOM
-                setStroke(d.toInt().coerceAtLeast(1), ColorUtils.blendARGB(base, Color.BLACK, 0.3f))
-            } else {
-                setColor(ColorUtils.setAlphaComponent(realce(base, 0.04f), 0xEE))
-                setStroke(d.toInt().coerceAtLeast(1), Color.argb(60, 255, 255, 255))
-            }
+            cornerRadius = RADIO_EMERGENTE_DP * d
+            setColor(ColorUtils.setAlphaComponent(base, 0xFF))
         }
     }
+
+    /** Sombra del panel de tecla mantenida, como la de la burbuja. */
+    @JvmStatic
+    fun elevacionEmergentePx(context: Context): Float = 6f * context.resources.displayMetrics.density
 
     /** Tecla dentro del panel emergente: sin fondo, y la elegida resaltada con el color de acento y esquinas redondeadas. */
     @JvmStatic
     fun teclaEmergente(context: Context, colors: Colors, original: Drawable): Drawable {
-        val forma = forma(context)
-        if (forma == ESTANDAR) return original
         val d = context.resources.displayMetrics.density
         val acento = colors.get(ColorType.ACTION_KEY_BACKGROUND)
-        val elegida = rect(if (forma == CAPSULA) acento else ColorUtils.setAlphaComponent(acento, 0xCC), d).apply {
-            cornerRadius = 10 * d
-            if (forma == CRISTAL) setStroke(d.toInt().coerceAtLeast(1), Color.argb(80, 255, 255, 255))
-        }
+        // La elegida, redonda como la burbuja, con el color de acento.
+        val elegida = rect(acento, d).apply { cornerRadius = RADIO_EMERGENTE_DP * d }
         return StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_pressed), elegida)
             addState(intArrayOf(), GradientDrawable().apply { setColor(Color.TRANSPARENT); setSize((44 * d).toInt(), (44 * d).toInt()) })
