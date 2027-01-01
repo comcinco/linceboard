@@ -34,3 +34,22 @@ los puntos de enganche de `Suggest.kt`, `InputLogic.java`, `KeyDetector.java`,
 Compilar:
 
     ANDROID_HOME=/ruta/al/android-sdk ./gradlew assembleDebug
+
+## Entrenamiento del modelo
+
+La carpeta `entrenamiento/` contiene el proyecto con el que se entrenó y evaluó
+el modelo:
+
+- **`src/preparar.py`**: prepara el corpus.
+- **`src/evaluar.py`**: banco de pruebas y modelo de n-gramas.
+- **`src/transformador.py`**: entrena el transformador y lo exporta al formato
+  `.tecl` de la app (`exportar-movil`).
+- **`runpod/ejecutar_en_pod.sh`**: todo el proceso en una GPU de Runpod.
+- **`android/`**: pruebas de la inferencia en Kotlin frente a PyTorch.
+- **`docs/heliboard.md`**: plan y resultados de cada paso.
+- **`registros/`**: registros del entrenamiento.
+
+Los datos no se incluyen. Son los subtítulos de películas de España de ACTIV-ES
+y OpenSubtitles v2024 `es_ES`, y `preparar.py` y `ejecutar_en_pod.sh` indican de
+dónde descargarlos. Los modelos intermedios tampoco van: el modelo final está en
+`app/src/main/assets/neural`.

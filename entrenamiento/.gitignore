@@ -1,0 +1,8 @@
+# Se generan o descargan localmente: corpus (sus licencias no permiten redistribuirlo), modelos, entorno y APK
+datos/
+modelos/
+paquete/
+apk/
+.venv/
+__pycache__/
+registros/ESTADO
