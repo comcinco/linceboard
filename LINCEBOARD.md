@@ -1,4 +1,4 @@
-# LinceBoard 0.9.1
+# LinceBoard 0.9.2
 
 Teclado para Android en español de España que predice en local, sin conexión,
 la palabra que se escribe y la siguiente.

@@ -42,7 +42,7 @@ public final class KeyPreviewChoreographer {
     /** Diámetro de la burbuja, en anchos de tecla. */
     private static final float DIAMETRO_BURBUJA = 1.45f;
     /** Altura del centro de la burbuja sobre el centro de la tecla, en altos de tecla. */
-    private static final float ALTURA_BURBUJA = 1.0f;
+    private static final float ALTURA_BURBUJA = 1.3f;
     /** Cuánto sube la burbuja durante la entrada, en altos de tecla. */
     private static final float SUBIDA = 0.35f;
     private static final float ESCALA_INICIAL = 0.7f;

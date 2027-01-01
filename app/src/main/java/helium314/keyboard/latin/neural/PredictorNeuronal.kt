@@ -35,6 +35,9 @@ object PredictorNeuronal {
     private const val IDIOMA = "es"
     private const val MAX_CACHE = 8
     private const val COMPLETADOS = 3
+    /** Ventaja (en log-probabilidad) a partir de la que las palabras juntas se autocorrigen; medido en PruebaJuntas. */
+    private const val VENTAJA_AUTOCORREGIR = 3f
+    private val juntas = HashMap<ModeloNeuronal, PalabrasJuntas>()
 
     @Volatile private var contextoApp: Context? = null
     @Volatile private var modelo: ModeloNeuronal? = null
@@ -203,7 +206,8 @@ object PredictorNeuronal {
                   locale: Locale): List<SuggestedWordInfo>? {
         if (candidatos.isEmpty()) return null
         val m = modeloPara(locale) ?: return null
-        val lp = logProbs(m, idsContexto(m, tecleado, ngramContext))
+        val ids = idsContexto(m, tecleado, ngramContext)
+        val lp = logProbs(m, ids)
         publicarZonas(m, lp)
 
         val infos = ArrayList(candidatos)
@@ -222,10 +226,35 @@ object PredictorNeuronal {
         val nuevo = BooleanArray(infos.size) { it >= candidatos.size }
         val orden = FusionNeuronal.ordenarEscritura(infos.map { it.score }.toIntArray(), lps, peso, nuevo)
         val puntuaciones = FusionNeuronal.reasignar(infos.map { it.score }.toIntArray(), orden.size)
-        return orden.mapIndexed { k, i ->
+        val resultado = orden.mapIndexedTo(ArrayList(orden.size + 1)) { k, i ->
             val original = infos[i]
             original.copy(score = puntuaciones[k]).also { it.wordToReplace = original.wordToReplace }
         }
+        anadirPalabrasJuntas(m, ids, lp, tecleado, resultado, fuente)
+        return resultado
+    }
+
+    /**
+     * Si lo tecleado son dos palabras sin espacio (la segunda quizá mal escrita), añade la división.
+     * Con ventaja clara va la primera y se autocorrige al pulsar espacio; si no, va segunda, como sugerencia.
+     */
+    private fun anadirPalabrasJuntas(m: ModeloNeuronal, ids: IntArray, lp: FloatArray, tecleado: String,
+                                     resultado: ArrayList<SuggestedWordInfo>, fuente: Dictionary) {
+        val pj = synchronized(juntas) { juntas.getOrPut(m) { PalabrasJuntas(m) } }
+        val d = try { pj.dividir(tecleado, lp) { id -> logProbs(m, ids + id) } } catch (e: Exception) { Log.w(TAG, "palabras juntas", e); null }
+            ?: return
+        resultado.removeAll { it.word.equals(d.texto, ignoreCase = true) }
+        val segura = d.ventaja >= VENTAJA_AUTOCORREGIR
+        val pos = if (segura || resultado.isEmpty()) 0 else 1
+        val puntuacion = when {
+            resultado.isEmpty() -> SuggestedWordInfo.MAX_SCORE / 2
+            segura -> resultado[0].score + 1
+            else -> resultado[0].score
+        }
+        val tipo = if (segura) SuggestedWordInfo.KIND_WHITELIST else SuggestedWordInfo.KIND_CORRECTION
+        resultado.add(pos, SuggestedWordInfo(d.texto, "", puntuacion, tipo, fuente,
+            SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE))
+        Log.d(TAG, "palabras juntas: «$tecleado» → «${d.texto}» (ventaja ${"%.1f".format(d.ventaja)})")
     }
 
     private fun esPersonal(info: SuggestedWordInfo) = when (info.sourceDict.mDictType) {

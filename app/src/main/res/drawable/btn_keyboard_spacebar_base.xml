@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:insetTop="9.5dp" android:insetBottom="9.5dp">
+    android:insetTop="1dp" android:insetBottom="1dp">
+    <!-- LinceBoard: barra espaciadora más gruesa, casi toda la altura de la tecla (antes 9,5 dp de margen arriba y abajo) y en forma de píldora -->
     <shape android:shape="rectangle">
         <solid android:color="@color/key_background_lxx_base" />
-        <corners android:radius="5dp" />
+        <corners android:radius="14dp" />
     </shape>
 </inset>

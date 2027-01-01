@@ -1,0 +1,31 @@
+margen -1.0 · palabra desconocida -10.0 − 1.0 por letra
+  juntas    aciertos 78.3 % (783 de 1000) · 2.04 llamadas al modelo por caso
+  errata    sin dividir 100.0 % (1000 de 1000) · 0.30 llamadas al modelo por caso
+  a medias  sin dividir 99.6 % (996 de 1000) · 0.18 llamadas al modelo por caso
+  rara      sin dividir 96.9 % (969 de 1000) · 1.45 llamadas al modelo por caso
+  tiempo medio 45.6 ms, máximo 190 ms (incluye calcular el modelo la primera vez)
+  ventaja ≥ 0: 738 divisiones bien, 91 mal
+  ventaja ≥ 2: 608 divisiones bien, 47 mal
+  ventaja ≥ 3: 518 divisiones bien, 31 mal
+  ventaja ≥ 4: 429 divisiones bien, 25 mal
+  ventaja ≥ 6: 265 divisiones bien, 10 mal
+    juntas: «haberosbscado» → haber pasado (esperado «haberos buscado»)
+    juntas: «copapdoría» → — (esperado «copa podría»)
+    juntas: «quehou» → que no (esperado «que hoy»)
+    juntas: «elsalmon» → el balón (esperado «el salmón»)
+    juntas: «insultópra» → insulto para (esperado «insultó para»)
+    juntas: «yadebd» → — (esperado «ya debe»)
+    juntas: «éstafrank» → — (esperado «ésta frank»)
+    juntas: «dicedno» → — (esperado «dice don»)
+    juntas: «ustedeshiieran» → ustedes hubieran (esperado «ustedes hicieran»)
+    juntas: «quesla» → que la (esperado «que sal»)
+    juntas: «larboma» → la ropa (esperado «la broma»)
+    juntas: «puedecaer» → puede ser (esperado «puede caer»)
+    rara: «deciralgo» → decir algo
+    rara: «demandarla» → demandar a
+    rara: «gimnasiosauna» → gimnasio una
+    rara: «deun» → de un
+    rara: «sansegundo» → san segundo
+    rara: «mejordon» → mejor con
+    rara: «ladrarotra» → ladrar otra
+    rara: «eljefe» → el jefe

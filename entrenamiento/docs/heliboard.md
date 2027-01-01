@@ -311,3 +311,33 @@ Si en el móvil resulta lenta, se pasa el mismo algoritmo a C (opción C).
     - **Versión**: versionName 0.9.1, versionCode 4302. Las migraciones de
       HeliBoard llegan hasta 4201, así que no se ejecuta ninguna.
     - **APK**: `apk/LinceBoard_0.9.1-debug.apk`.
+12. **LinceBoard 0.9.2: palabras pegadas, barra espaciadora y burbuja.**
+    - **Palabras pegadas** (`latin/neural/PalabrasJuntas.kt`): cuando lo tecleado
+      no está en el vocabulario, se compara, como en un canal ruidoso, con:
+      - una sola palabra: la mejor corrección, la mejor palabra a medio escribir,
+        o una palabra desconocida (−10 − 1 por letra);
+      - dos palabras sin espacio: hasta 3 primeras partes por log P en contexto y,
+        para cada una, la mejor segunda palabra según log P(· | contexto +
+        primera) menos el coste de las erratas.
+      - Costes de errata, en nats: tecla vecina 2, otra letra 3,5, letra de más o
+        de menos 3, letras cambiadas 2,5, tilde que falta 0,4. El espacio olvidado
+        cuesta 2,5.
+      - Se divide si gana por ≥ −1. No se dividen las formas verbo + pronombre
+        («abandonarlas») ni los adverbios en -mente.
+      - En `PredictorNeuronal` se añade la división: primera si la ventaja es
+        ≥ 3 (se autocorrige), segunda si es menor (solo sugerencia).
+    - **Medida** (`android/PruebaJuntas.kt`, 1000 casos de cada tipo con frases
+      de prueba, `registros/prueba_juntas.log`):
+      - dos palabras pegadas, la segunda con errata en 3 de cada 4 casos: acierta
+        el 78 %;
+      - palabra con errata: no se divide en el 100 %;
+      - palabra a medio escribir: no se divide en el 99,6 %;
+      - palabra bien escrita que el modelo no conoce: no se divide en el 96,9 %.
+      - Con ventaja ≥ 3 (las que se autocorrigen) hay 518 aciertos y 31 errores.
+      - Tarda unos 6 ms más, con una o dos pasadas del modelo de una palabra.
+    - **Barra espaciadora** (estilo Estándar): el margen vertical baja de 9,5 dp a
+      1 dp y el radio pasa a 14 dp. Pasa de unos 25 a 42 dp de alto.
+    - **Burbuja**: `ALTURA_BURBUJA` pasa de 1,0 a 1,3 alturas de tecla.
+    - **README** nuevo para la página del proyecto.
+    - **Versión**: versionName 0.9.2, versionCode 4303. **APK**:
+      `apk/LinceBoard_0.9.2-debug.apk`.
