@@ -4,7 +4,7 @@ name: Publicar versión
 # Se lanza a mano: pestaña Actions → «Publicar versión» → Run workflow.
 #
 # Notas de la versión: publicar/notas-<versionName>.md (si no existe, se usan notas genéricas).
-# Firma: el APK se firma con el secreto FIRMA_DEBUG_KEYSTORE (debug.keystore en base64), para que
+# Firma: el APK se firma con el secreto FIRMA_LINCEBOARD («contraseña:almacén en base64»), para que
 # se instale encima de las versiones anteriores sin perder los ajustes. Sin el secreto, el flujo se para.
 
 on:
@@ -24,7 +24,7 @@ permissions:
 
 env:
   # Huella SHA-256 (pública) del certificado con el que se firman todos los APK de LinceBoard.
-  FIRMA_ESPERADA: f6a97a46b331b6bf981dfc42e2049b254485fd49126a00785c11246935c65363
+  FIRMA_ESPERADA: cd8054c4d9672fa75ac9d0c425ac005b31e909640dab34f0580f5182afea496c
 
 jobs:
   publicar:
@@ -53,20 +53,24 @@ jobs:
 
       - name: Preparar la clave de firma
         env:
-          FIRMA: ${{ secrets.FIRMA_DEBUG_KEYSTORE }}
+          FIRMA: ${{ secrets.FIRMA_LINCEBOARD }}
           SECRETOS: ${{ toJSON(secrets) }}
         run: |
-          if [ -n "$FIRMA" ]; then
-            echo "$FIRMA" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/linceboard.keystore"
-            keytool -list -keystore "$RUNNER_TEMP/linceboard.keystore" -storepass android -alias androiddebugkey >/dev/null \
-              || { echo "::error::El secreto FIRMA_DEBUG_KEYSTORE no contiene una clave válida. Pega de nuevo el contenido de FIRMA_DEBUG_KEYSTORE.txt."; exit 1; }
-            echo "Se firma con la clave guardada en FIRMA_DEBUG_KEYSTORE."
-          else
+          if [ -z "$FIRMA" ]; then
             # Diagnóstico: solo los nombres de los secretos que recibe el flujo, nunca sus valores.
             echo "Secretos que recibe el flujo: $(echo "$SECRETOS" | jq -r 'keys | join(", ")')"
-            echo "::error::Falta el secreto FIRMA_DEBUG_KEYSTORE (Settings → Secrets and variables → Actions → Repository secrets). Sin él, el APK no se instalaría encima de las versiones anteriores."
+            echo "::error::Falta el secreto FIRMA_LINCEBOARD (Settings → Secrets and variables → Actions → Repository secrets)."
             exit 1
           fi
+          # El secreto es «contraseña:almacén en base64», en una sola línea.
+          limpio=$(printf '%s' "$FIRMA" | tr -d ' \r\n')
+          clave="${limpio%%:*}"
+          echo "::add-mask::$clave"
+          printf '%s' "${limpio#*:}" | base64 -d > "$RUNNER_TEMP/linceboard.keystore"
+          printf '%s' "$clave" > "$RUNNER_TEMP/clave.txt"
+          keytool -list -keystore "$RUNNER_TEMP/linceboard.keystore" -storepass:file "$RUNNER_TEMP/clave.txt" -alias linceboard >/dev/null \
+            || { echo "::error::El secreto FIRMA_LINCEBOARD no contiene una clave válida. Pega de nuevo el contenido de FIRMA_LINCEBOARD.txt."; exit 1; }
+          echo "Se firma con la clave de LinceBoard."
 
       - name: Instalar JDK 17
         uses: actions/setup-java@v5
@@ -79,13 +83,14 @@ jobs:
       - name: Compilar el APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
-          apk=$(ls app/build/outputs/apk/debug/LinceBoard_*.apk)
-          # Se firma aquí de forma explícita con la clave de LinceBoard (Gradle puede usar otra en el servidor).
+          ./gradlew assembleRelease
+          apk=$(ls app/build/outputs/apk/release/LinceBoard_*.apk)
           bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           salida="LinceBoard_${{ steps.version.outputs.nombre }}.apk"
-          "$bt/apksigner" sign --ks "$RUNNER_TEMP/linceboard.keystore" --ks-pass pass:android \
-            --ks-key-alias androiddebugkey --key-pass pass:android --out "$salida" "$apk"
+          "$bt/zipalign" -f -P 16 4 "$apk" "$RUNNER_TEMP/alineada.apk"
+          "$bt/apksigner" sign --ks "$RUNNER_TEMP/linceboard.keystore" --ks-pass "file:$RUNNER_TEMP/clave.txt" \
+            --ks-key-alias linceboard --out "$salida" "$RUNNER_TEMP/alineada.apk"
+          rm -f "$RUNNER_TEMP/clave.txt" "$RUNNER_TEMP/linceboard.keystore"
           huella=$("$bt/apksigner" verify --print-certs "$salida" | grep -m1 'SHA-256 digest' | awk '{print $NF}')
           echo "Huella del APK: $huella"
           if [ "$huella" != "$FIRMA_ESPERADA" ]; then

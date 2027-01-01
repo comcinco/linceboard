@@ -10,7 +10,9 @@
 El flujo compila el APK, crea la etiqueta `v<versionName>` en el commit
 publicado y sube el APK a la versión.
 
-**Firma**: el secreto del repositorio `FIRMA_DEBUG_KEYSTORE` guarda, en base64,
-la clave de desarrollo con la que se firman todos los APK de LinceBoard. Con
-ella, cada versión se instala encima de la anterior sin perder los ajustes. Si
-se borra, los APK nuevos no se podrán instalar encima de los antiguos.
+**Firma**: el secreto del repositorio `FIRMA_LINCEBOARD` guarda la clave con la
+que se firman los APK de LinceBoard desde la 0.9.8, en una sola línea:
+`contraseña:almacén en base64`. Con ella, cada versión se instala encima de la
+anterior sin perder los ajustes. Si se pierde, los APK nuevos no se podrán
+instalar encima de los antiguos. La huella pública está en el flujo
+(`FIRMA_ESPERADA`).

@@ -435,3 +435,16 @@ Si en el móvil resulta lenta, se pasa el mismo algoritmo a C (opción C).
       - En la siguiente palabra, `BONO_PERSONAL` pasa de 2 a 3, y la mejor
         palabra personal queda entre las 2 primeras (antes, entre las 3).
     - Versión 0.9.7, versionCode 4308.
+17. ✅ **LinceBoard 0.9.8: versión normal, sin «debug».**
+    - Se quita el sufijo `.debug` del paquete, que pasa a ser `es.linceboard`, y se
+      borra `app/src/debug`, que solo cambiaba los nombres de los proveedores.
+    - Se publica la variante `release`:
+      - tiene `BuildConfig.DEBUG = false`, así que no aparecen los ajustes de
+        depuración;
+      - usa las mismas reglas de R8 que antes (`dontoptimize.pro`).
+    - Clave nueva `CN=LinceBoard`, alias `linceboard`, RSA 4096, con huella
+      `cd8054c4…a496c`. Fuera del repositorio. El secreto `FIRMA_LINCEBOARD` tiene
+      el formato `contraseña:almacén en base64`.
+    - Al cambiar de paquete, Android la trata como una aplicación nueva: hay que
+      desinstalar la anterior. Los ajustes se pasan con la copia de seguridad.
+    - Versión 0.9.8, versionCode 4309.

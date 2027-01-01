@@ -1,4 +1,4 @@
-# LinceBoard 0.9.7
+# LinceBoard 0.9.8
 
 Teclado para Android en español de España que predice en local, sin conexión,
 la palabra que se escribe y la siguiente.
@@ -33,7 +33,10 @@ los puntos de enganche de `Suggest.kt`, `InputLogic.java`, `KeyDetector.java`,
 
 Compilar:
 
-    ANDROID_HOME=/ruta/al/android-sdk ./gradlew assembleDebug
+    ANDROID_HOME=/ruta/al/android-sdk ./gradlew assembleRelease
+
+El APK sale sin firmar en `app/build/outputs/apk/release/`. Se firma con
+`zipalign` y `apksigner`, como en `.github/workflows/publicar-version.yml`.
 
 ## Entrenamiento del modelo
 
