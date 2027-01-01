@@ -1,0 +1,3 @@
+8cbe07ca24cfff76efbdf814906e617b  datos/test.txt
+2f730186388f820c7f7ca08d3e9064ab  datos/train_subs_es.txt
+9ded8171c8efb391d2605a480cc87a18  datos/pelis_test.txt

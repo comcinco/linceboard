@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #111317; font-family: "Roboto", "Noto Sans", "DejaVu Sans", sans-serif; padding: 28px; width: 1240px; }
+  h1 { color: #f2f2f2; font-size: 26px; font-weight: 500; margin-bottom: 22px; }
+  .fila { display: flex; gap: 28px; }
+  .op { width: 380px; }
+  .op h2 { color: #fff; font-size: 20px; font-weight: 600; margin: 14px 4px 4px; }
+  .op p { color: #b9bdc6; font-size: 14px; line-height: 1.45; margin: 0 4px; }
+  .tk { position: relative; width: 380px; padding: 0 6px 10px; border-radius: 22px; overflow: visible; }
+  .sug { display: flex; align-items: center; justify-content: space-around; height: 44px; font-size: 16px; }
+  .sug span.b { font-weight: 600; }
+  .r { display: flex; justify-content: center; gap: var(--gap); margin-top: var(--gapv); }
+  .k { position: relative; width: 32px; height: 46px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .k.w15 { width: 50px; } .k.esp { width: 168px; } .k.w12 { width: 44px; }
+  .k svg { width: 22px; height: 22px; }
+  .burb { position: absolute; left: 50%; top: -58px; transform: translateX(-50%); width: 52px; height: 52px; border-radius: 50%;
+          display: flex; align-items: center; justify-content: center; font-size: 28px; z-index: 3; }
+  .dim { opacity: .35; }
+
+  /* 1. Brisa: sin bordes */
+  .brisa { --gap: 5px; --gapv: 4px; background: #1f2227; color: #eef0f3; }
+  .brisa .sug { color: #dfe3ea; }
+  .brisa .k.f { color: #c8ccd4; }
+  .brisa .k.esp { background: #3a3f47; border-radius: 23px; height: 40px; margin-top: 3px; }
+  .brisa .k.ent { background: #f0a23b; color: #1d1a16; border-radius: 23px; height: 40px; margin-top: 3px; }
+  .brisa .k.num { background: #343840; border-radius: 20px; height: 40px; margin-top: 3px; font-size: 14px; }
+  .brisa .burb { background: #454a53; color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+
+  /* 2. Cápsula: teclas redondeadas suaves */
+  .capsula { --gap: 5px; --gapv: 7px; background: linear-gradient(180deg,#24262c,#1b1d22); color: #f1f1f3; }
+  .capsula .sug { color: #e2e4ea; }
+  .capsula .k { background: #33363e; border-radius: 14px; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 2px 4px rgba(0,0,0,.25); }
+  .capsula .k.f { background: #2a2d34; color: #c6c9d1; }
+  .capsula .k.ent { background: #f0a23b; color: #1d1a16; }
+  .capsula .k.esp { border-radius: 14px; }
+  .capsula .k.num { font-size: 14px; }
+  .capsula .burb { background: #4a4e58; color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  .capsula .k.pulsada { background: #3e424b; }
+
+  /* 3. Cristal: translúcido sobre degradado */
+  .cristal { --gap: 5px; --gapv: 7px; background: radial-gradient(120% 90% at 15% 0%, #3a2c1c 0%, #1a1c24 55%, #12141a 100%); color: #fff; }
+  .cristal .sug { color: #f3ede6; }
+  .cristal .k { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); border-radius: 12px;
+                backdrop-filter: blur(8px); }
+  .cristal .k.f { background: rgba(255,255,255,.04); color: #d9d4ce; }
+  .cristal .k.ent { background: linear-gradient(135deg,#f5b553,#e0872b); border-color: rgba(255,255,255,.25); color: #241a0e; }
+  .cristal .k.num { font-size: 14px; }
+  .cristal .burb { background: rgba(62,56,50,.97); border: 1px solid rgba(255,255,255,.28); color: #fff;
+                   backdrop-filter: blur(12px); box-shadow: 0 0 22px rgba(240,162,59,.35); }
+</style></head><body>
+<h1>Tres propuestas de estilo · tecla «s» pulsada</h1>
+<div class="fila" id="fila"></div>
+<script>
+const filas = ["qwertyuiop", "asdfghjklñ"];
+const icoShift = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 4 4 12h4.5v7h7v-7H20z"/></svg>';
+const icoBorrar = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6m0-6-5 6"/></svg>';
+const icoEnter = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 6v5a3 3 0 0 1-3 3H6"/><path d="m9 10-4 4 4 4"/></svg>';
+const icoEmoji = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0" stroke-linecap="round"/></svg>';
+const ops = [
+  ["brisa", "1 · Brisa", "Sin bordes, como Gboard: solo las letras, que flotan sobre el fondo. Espacio y teclas de función en forma de píldora. Es el más limpio y el más fácil de hacer bien."],
+  ["capsula", "2 · Cápsula", "Cada tecla es una cápsula de esquinas muy redondeadas, con un relieve sutil y más aire entre filas. Da sensación de tacto, de botón blando."],
+  ["cristal", "3 · Cristal", "Teclas translúcidas con un borde de luz sobre un fondo con degradado cálido. La burbuja brilla al pulsar. Es el más llamativo y el más «de marca»."],
+];
+const html = ops.map(([c, t, d]) => {
+  let s = `<div class="op"><div class="tk ${c}"><div class="sug"><span>más</span><span class="b">muchas</span><span>mucho</span></div>`;
+  filas.forEach((f, i) => {
+    s += `<div class="r">` + [...f].map(l => l === "s" && i === 1
+      ? `<div class="k pulsada"><span class="dim">s</span><div class="burb">s</div></div>`
+      : `<div class="k">${l}</div>`).join("") + `</div>`;
+  });
+  s += `<div class="r"><div class="k f w15">${icoShift}</div>` + [..."zxcvbnm"].map(l => `<div class="k">${l}</div>`).join("") + `<div class="k f w15">${icoBorrar}</div></div>`;
+  s += `<div class="r"><div class="k f num w15">?123</div><div class="k f">,</div><div class="k f">${icoEmoji}</div><div class="k esp"></div><div class="k f">.</div><div class="k ent w15">${icoEnter}</div></div>`;
+  return s + `</div><h2>${t}</h2><p>${d}</p></div>`;
+}).join("");
+document.getElementById("fila").innerHTML = html;
+</script></body></html>

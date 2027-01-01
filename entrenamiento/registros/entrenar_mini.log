@@ -1,0 +1,35 @@
+16,316,045 tokens · vocabulario 20,000 · cobertura 96.2 % · cpu
+3.0 M parámetros
+paso 500 · pérdida 5.095 · 9,211 tokens/s · 0.06 épocas · 1.9 min
+paso 1000 · pérdida 4.523 · 10,909 tokens/s · 0.13 épocas · 3.1 min
+paso 1500 · pérdida 4.791 · 11,650 tokens/s · 0.19 épocas · 4.4 min
+paso 2000 · pérdida 4.660 · 12,077 tokens/s · 0.25 épocas · 5.7 min
+paso 2500 · pérdida 4.462 · 12,335 tokens/s · 0.32 épocas · 6.9 min
+paso 3000 · pérdida 4.619 · 12,529 tokens/s · 0.38 épocas · 8.2 min
+paso 3500 · pérdida 4.673 · 12,679 tokens/s · 0.44 épocas · 9.4 min
+paso 4000 · pérdida 4.776 · 12,787 tokens/s · 0.51 épocas · 10.7 min
+paso 4500 · pérdida 4.748 · 12,856 tokens/s · 0.57 épocas · 11.9 min
+paso 5000 · pérdida 4.680 · 12,922 tokens/s · 0.63 épocas · 13.2 min
+paso 5500 · pérdida 4.593 · 12,970 tokens/s · 0.70 épocas · 14.5 min
+paso 6000 · pérdida 4.665 · 13,005 tokens/s · 0.76 épocas · 15.7 min
+paso 6500 · pérdida 4.817 · 13,045 tokens/s · 0.82 épocas · 17.0 min
+paso 7000 · pérdida 4.666 · 13,078 tokens/s · 0.89 épocas · 18.3 min
+paso 7500 · pérdida 4.359 · 13,111 tokens/s · 0.95 épocas · 19.5 min
+paso 8000 · pérdida 4.446 · 13,142 tokens/s · 1.01 épocas · 20.8 min
+paso 8500 · pérdida 4.506 · 13,164 tokens/s · 1.08 épocas · 22.0 min
+paso 9000 · pérdida 4.529 · 13,190 tokens/s · 1.14 épocas · 23.3 min
+paso 9500 · pérdida 4.635 · 13,216 tokens/s · 1.20 épocas · 24.5 min
+paso 10000 · pérdida 4.776 · 13,235 tokens/s · 1.27 épocas · 25.8 min
+paso 10500 · pérdida 4.412 · 13,249 tokens/s · 1.33 épocas · 27.1 min
+paso 11000 · pérdida 4.274 · 13,254 tokens/s · 1.39 épocas · 28.3 min
+paso 11500 · pérdida 4.479 · 13,264 tokens/s · 1.46 épocas · 29.6 min
+paso 12000 · pérdida 4.514 · 13,274 tokens/s · 1.52 épocas · 30.9 min
+paso 12500 · pérdida 4.657 · 13,285 tokens/s · 1.58 épocas · 32.1 min
+paso 13000 · pérdida 4.401 · 13,298 tokens/s · 1.65 épocas · 33.4 min
+paso 13500 · pérdida 4.259 · 13,315 tokens/s · 1.71 épocas · 34.6 min
+paso 14000 · pérdida 4.149 · 13,329 tokens/s · 1.78 épocas · 35.9 min
+paso 14500 · pérdida 4.389 · 13,337 tokens/s · 1.84 épocas · 37.1 min
+paso 15000 · pérdida 4.387 · 13,339 tokens/s · 1.90 épocas · 38.4 min
+paso 15500 · pérdida 4.467 · 13,351 tokens/s · 1.97 épocas · 39.6 min
+FIN: 15651 pasos · pérdida de validación 4.615 (perplejidad 101) · 40.1 min
+Guardado en /home/user/teclado-es/modelos/transformador_mini.pt

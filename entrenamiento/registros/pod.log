@@ -1,0 +1,69 @@
+=== descargando datos · 04:31:11
+=== preparando datos · 04:31:42
+OpenSubtitles: 3540 títulos
+test: 19017 frases, 111656 palabras
+train_activ: 145020 frases, 905216 palabras
+train_subs_es: 2409112 frases, 13906933 palabras
+datos/test.txt: OK
+datos/train_subs_es.txt: OK
+datos/pelis_test.txt: OK
+=== instalando dependencias · 04:32:11
+2.8.0+cu128 NVIDIA GeForce RTX 4090
+=== entrenando · 04:32:21
+16,316,045 tokens · vocabulario 32,000 · cobertura 97.7 % · cuda
+23.0 M parámetros
+GPU: NVIDIA GeForce RTX 4090 · bf16: True
+paso 200 · pérdida 5.124 · 279,211 tokens/s · 0.15 épocas · 0.1 min
+paso 400 · pérdida 4.734 · 285,450 tokens/s · 0.30 épocas · 0.3 min
+paso 600 · pérdida 4.576 · 289,469 tokens/s · 0.46 épocas · 0.4 min
+paso 800 · pérdida 4.387 · 291,578 tokens/s · 0.61 épocas · 0.6 min
+paso 1000 · pérdida 4.400 · 291,354 tokens/s · 0.76 épocas · 0.7 min
+paso 1200 · pérdida 4.399 · 290,876 tokens/s · 0.91 épocas · 0.8 min
+paso 1400 · pérdida 4.292 · 290,601 tokens/s · 1.07 épocas · 1.0 min
+paso 1600 · pérdida 4.261 · 290,861 tokens/s · 1.22 épocas · 1.1 min
+paso 1800 · pérdida 4.174 · 291,044 tokens/s · 1.37 épocas · 1.3 min
+paso 2000 · pérdida 4.215 · 291,212 tokens/s · 1.52 épocas · 1.4 min
+paso 2200 · pérdida 4.218 · 291,383 tokens/s · 1.67 épocas · 1.5 min
+paso 2400 · pérdida 4.124 · 291,324 tokens/s · 1.83 épocas · 1.7 min
+paso 2600 · pérdida 4.067 · 291,176 tokens/s · 1.98 épocas · 1.8 min
+paso 2800 · pérdida 3.968 · 290,834 tokens/s · 2.13 épocas · 2.0 min
+paso 3000 · pérdida 4.115 · 290,822 tokens/s · 2.28 épocas · 2.1 min
+paso 3200 · pérdida 4.071 · 291,057 tokens/s · 2.43 épocas · 2.3 min
+paso 3400 · pérdida 4.019 · 291,161 tokens/s · 2.59 épocas · 2.4 min
+paso 3600 · pérdida 4.023 · 291,280 tokens/s · 2.74 épocas · 2.5 min
+paso 3800 · pérdida 4.039 · 291,492 tokens/s · 2.89 épocas · 2.7 min
+FIN: 3942 pasos · pérdida de validación 4.335 (perplejidad 76) · 2.8 min
+Guardado en /workspace/teclado-es/modelos/transformador_base.pt
+=== evaluando · 04:35:24
+4-gramas · 14 M palabras: 538s
+Transformador · base: 339s
+| Métrica | 4-gramas · 14 M palabras | Transformador · base |
+|---|---|---|
+| siguiente palabra (acierta la 1ª) | 16.0 % | 17.3 % |
+| siguiente palabra (en las 3) | 28.1 % | 29.4 % |
+| tras 1 letra (en las 3) | 62.0 % | 63.9 % |
+| tras 2 letras (en las 3) | 72.7 % | 74.2 % |
+| ahorro de pulsaciones | 49.4 % | 50.7 % |
+| palabras fuera de vocabulario | 1.6 % | 1.6 % |
+| corrección (acierta la 1ª) | 87.3 % | 88.7 % |
+| corrección (en las 3) | 96.5 % | 96.9 % |
+|   · errata 'insercion' (1ª) | 92.4 % | 93.6 % |
+|   · errata 'omision' (1ª) | 67.9 % | 71.0 % |
+|   · errata 'tilde' (1ª) | 85.0 % | 87.5 % |
+|   · errata 'transposicion' (1ª) | 85.9 % | 89.3 % |
+|   · errata 'vecina' (1ª) | 90.8 % | 91.1 % |
+| tamaño del vocabulario | 100434 | 100434 |
+=== exportando · 04:50:02
+  torch.onnx.export(red, (torch.ones(1, 8, dtype=torch.long),), onnx, input_names=["ids"],
+modelos/transformador_base.onnx: 141.0 MB
+WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md 
+modelos/transformador_base_int8.onnx: 35.5 MB
+total 315456
+drwxrwxrwx 2 root root   2030414 Jan  1 04:50 .
+drwxrwxrwx 7 root root   2072446 Jan  1 04:50 ..
+-rw-rw-rw- 1 root root 141037002 Jan  1 04:50 transformador_base.onnx
+-rw-rw-rw- 1 root root  94030085 Jan  1 04:35 transformador_base.pt
+-rw-rw-rw- 1 root root  48119327 Jan  1 04:50 transformador_base_fp16.pt
+-rw-rw-rw- 1 root root  35463188 Jan  1 04:50 transformador_base_int8.onnx
+-rw-rw-rw- 1 root root    272500 Jan  1 04:50 transformador_base_vocab.txt
+=== TERMINADO · 04:50:13

@@ -1,0 +1,300 @@
+# Integrar el transformador en HeliBoard
+
+Análisis del código de HeliBoard (commit `1063863`, 15-11-2026) para meter el
+modelo `transformador_base` como modelo de lenguaje del teclado.
+
+## Cómo sugiere palabras HeliBoard
+
+```
+InputLogic  (hilo de fondo: InputLogicHandler, HandlerThread propio)
+  └─ Suggest.getSuggestedWords()                         suggestions/Suggest.kt
+       ├─ sin letras tecleadas → getNextWordSuggestions()   (predicción; con caché por contexto)
+       └─ con letras           → DictionaryFacilitatorImpl.getSuggestionResults()
+                                   └─ por cada diccionario (main, history, user, contacts, emoji…)
+                                        Dictionary.getSuggestions(composedData, ngramContext, …)
+                                          └─ main: BinaryDictionary → código nativo C++ (JNI)
+                                   └─ junta todo en SuggestionResults (ordenado por score entero)
+```
+
+- **El motor nativo** (heredado del teclado AOSP, en `app/src/main/jni`) hace dos
+  cosas a la vez: el **modelo espacial** (qué teclas estaban cerca de tu dedo,
+  incluido el deslizamiento) y un **modelo de lenguaje sencillo** (frecuencias y
+  bigramas del diccionario `main_es.dict`).
+- **El contexto** llega en `NgramContext`, limitado a **3 palabras anteriores**
+  (`MAX_PREV_WORD_COUNT_FOR_N_GRAM = 3`).
+- **Los candidatos** son `SuggestedWordInfo` con un `score` entero. Las sugerencias
+  de todos los diccionarios se mezclan ordenando por ese número.
+- Ya viene con diccionario español (`assets/dicts/main_es.dict`).
+
+## Dónde encaja el transformador
+
+Recomiendo **no sustituir** el motor nativo, sino **combinarlo**:
+
+1. **Predicción de la siguiente palabra (sin letras tecleadas).** Aquí el motor
+   nativo solo tiene bigramas. El transformador propone sus mejores palabras
+   directamente. Punto de entrada: `getNextWordSuggestions()` en `Suggest.kt`.
+2. **Mientras se escribe una palabra.** El motor nativo sigue generando
+   candidatos, porque es el que sabe de teclas cercanas y de deslizamiento, algo
+   que nuestro modelo no ve. El transformador **reordena** esos candidatos según
+   el contexto y añade completados que falten. Punto de entrada: el final de
+   `DictionaryFacilitatorImpl.getSuggestionResults()`, antes de devolver
+   `SuggestionResults`.
+3. **Puntuación combinada.** Algo como
+   `score_final = score_nativo + peso · log P_transformador(palabra | contexto)`.
+   El `peso` hay que calibrarlo en el móvil, porque el `score` nativo no tiene
+   escala documentada. Se deja como ajuste en la configuración del teclado.
+
+Detalles que hay que respetar:
+
+- **Minúsculas y signos.** El modelo trabaja en minúsculas y sin puntuación. Hay
+  que pasar el contexto a minúsculas y dejar que HeliBoard aplique las mayúsculas
+  después, como ya hace (`capitalizeAndAddTrailingSingleQuotes`).
+- **Una inferencia por palabra, no por letra.** La distribución depende solo del
+  contexto, que no cambia mientras se teclea la palabra: se calcula una vez y se
+  guarda en caché por `NgramContext`, igual que hace HeliBoard con
+  `nextWordSuggestionsCache`. Al teclear letras solo se filtra por prefijo.
+- **Solo para español.** Se activa cuando el idioma principal es `es`.
+- **Más contexto, más adelante.** El modelo admite hasta 48 palabras, pero
+  `NgramContext` solo da 3. Para empezar basta; luego se puede leer más texto
+  con `RichInputConnection.getTextBeforeCursor()`.
+
+## Cómo ejecutar el modelo en el móvil
+
+| Opción | Tamaño añadido al APK | Requisitos | Trabajo | Velocidad esperada |
+|---|---|---|---|---|
+| **A. ONNX Runtime** (`onnxruntime-android` 1.32.0) | ~36 MB de librería por arquitectura (arm64) + 35 MB de modelo | Sube `minSdk` de 21 a 24 (Android 7). Binario precompilado: no apto para F-Droid | Poco | Rápida |
+| **B. Inferencia propia en Kotlin** | Solo el modelo (35 MB) | Ninguno | Medio (~200 líneas) | Estimada en 50-100 ms por palabra; hay que medirla |
+| **C. Inferencia propia en C++** dentro de la librería nativa de HeliBoard | Solo el modelo | Ninguno; HeliBoard ya compila C++ con el NDK | Más | Estimada en ~10 ms por palabra |
+
+**Recomendación: empezar por B.** No añade dependencias, mantiene Android 5+ y
+se puede comprobar aquí mismo, comparando sus resultados con los de PyTorch.
+Si en el móvil resulta lenta, se pasa el mismo algoritmo a C (opción C).
+
+## Licencias y publicación
+
+- HeliBoard es **GPL-3.0**. Los cambios tienen que ser GPL-3.0, lo que ya encaja
+  con el proyecto.
+- **ACTIV-ES es GPL-2.0** y **OpenSubtitles** (OPUS) pide citar la fuente. Antes
+  de publicar el modelo hay que revisar si un modelo entrenado con esos datos
+  puede distribuirse con el teclado.
+- **`AI_USAGE.md` de HeliBoard prohíbe los pull requests generados por IA.** Esto
+  se hace en un **fork propio**. Si algún día quieres proponerlo a HeliBoard, lo
+  tendrías que presentar tú, entendiendo el código y avisando de que hubo ayuda
+  de IA.
+
+## Plan de trabajo
+
+1. ✅ **Inferencia en Kotlin (opción B)**, hecha y comprobada:
+   - `android/ModeloNeuronal.kt`: Kotlin puro, sin dependencias de Android,
+     paquete `helium314.keyboard.latin.neural`. Lee el formato `.tecl`, que se
+     genera con `src/transformador.py exportar-movil`:
+     `modelos/transformador_base.tecl`, 23,3 MB (int8 con una escala por fila)
+     más `modelos/transformador_base_vocab.txt`.
+   - `android/Prueba.kt` y `android/comparar_con_pytorch.py`: prueba con 1000
+     contextos reales del conjunto de prueba, de como mucho 3 palabras (lo que
+     da HeliBoard).
+     - Frente a PyTorch con los mismos pesos int8: 100 % de sugerencias iguales,
+       diferencia máxima de log-probabilidad de 0,00002.
+     - Frente al modelo sin cuantizar: la misma 1ª sugerencia en el 99,0 % de
+       los casos y las mismas 3 en el 97,3 %.
+   - Velocidad en la JVM de este servidor, con 1 hilo: 73 ms por contexto
+     (mediana). En un móvil puede ser 1,5-3 veces más lento. Se calcula una vez
+     por palabra en el hilo de fondo de HeliBoard. Si hace falta, se puede
+     repartir la multiplicación entre varios núcleos o pasar a C (opción C).
+2. ✅ **Entorno de Android y compilación de HeliBoard sin cambios**: hecho.
+   - SDK en `/home/user/herramientas/android-sdk` (2,9 GB con el NDK). Se
+     instala así:
+     ```bash
+     # command-line tools de dl.google.com, luego:
+     android --no-metrics --sdk=$ANDROID_HOME sdk install \
+       "ndk;28.0.13004108" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+     echo "sdk.dir=$ANDROID_HOME" > local.properties
+     ./gradlew assembleDebug
+     ```
+     Con la nueva "Android CLI", `sdkmanager --licenses` ya no registra las
+     licencias; hay que instalar los paquetes con `android sdk install`.
+   - Compila en 2 min 45 s. Resultado: `HeliBoard_4.3-beta2-debug.apk`
+     (27 MB, las 4 arquitecturas), copiado en
+     `apk/HeliBoard_4.3-beta2-sin-cambios-debug.apk`. Su paquete es
+     `helium314.keyboard.debug`, así que se instala junto a un HeliBoard normal
+     sin sustituirlo.
+3. ✅ **Modelo neuronal dentro de HeliBoard**: hecho, en la rama
+   `teclado-neuronal-es` del clon `/home/user/helium314/heliboard`. Los cambios
+   no están confirmados con commit; el parche completo (sin el modelo) está en
+   `android/heliboard-neuronal-es.patch`.
+   - **Archivos nuevos** en `latin/neural/`:
+     - `ModeloNeuronal.kt`: la inferencia.
+     - `FusionNeuronal.kt`: cómo se mezclan las sugerencias. Es Kotlin puro y se
+       prueba en la JVM con `android/PruebaFusion.kt`.
+     - `PredictorNeuronal.kt`: carga, caché y unión con HeliBoard.
+     - El modelo va en `assets/neural/`.
+   - **Cambios en HeliBoard**: `Suggest.kt` (2 puntos de entrada),
+     `LatinIME.onCreate`, los ajustes y los textos (inglés y español).
+   - **Siguiente palabra**. Se mezclan las palabras del modelo y las del motor
+     nativo con clave = peso · log P + bonificación:
+     - +2 nats para las del historial, el diccionario personal o los contactos;
+     - +0,5 para las del diccionario principal.
+     - La mejor predicción del historial del usuario queda siempre entre las 3
+       primeras.
+     - La caché de `getNextWordSuggestions` conserva las predicciones nativas,
+       porque el autocorrector compara sus puntuaciones.
+   - **Mientras se escribe**. Clave = puntuación nativa / 10⁶ + peso · log P / 15:
+     una unidad nativa equivale a unos 15 nats.
+     - Se añaden hasta 3 completados del modelo con p ≥ 0,1 %, que nunca quedan
+       los primeros: así no se autocorrige a algo que el motor nativo no propuso.
+     - Después se reparten las puntuaciones originales en el nuevo orden, así
+       que los umbrales del autocorrector ven la misma escala de siempre.
+     - Emojis, atajos y números no se juzgan y el modelo no los sube.
+   - **Ajustes** (Corrección de texto):
+     - "Predicción neuronal (español)", activada por defecto.
+     - "Influencia del modelo neuronal", del 10 al 200 %.
+     - Solo actúa si el idioma principal es `es`. El modelo se carga en segundo
+       plano la primera vez; hasta entonces, o si falla, el teclado funciona
+       como siempre.
+   - **Comprobaciones**:
+     - Compila sin errores.
+     - `PruebaFusion.kt` pasa 9 de 9 casos:
+       - "tal ve…" → *vez*; "no lo ve…" → *ves*; "no me gus…" → *gusta*;
+       - una palabra exacta tecleada no se cambia;
+       - un completado del modelo nunca queda primero;
+       - el historial del usuario se ve.
+     - Los tests de HeliBoard (Robolectric) no se han podido ejecutar: Maven
+       Central respondía 429 (demasiadas peticiones) al descargar Robolectric.
+       Además, `InputTest.kt` ya no compila en el HeliBoard original (commit
+       `1063863`), sin relación con estos cambios.
+   - **APK**: `apk/HeliBoard_4.3-beta2-neuronal-es-debug.apk` (54 MB; el modelo
+     va sin comprimir).
+4. ✅ **Probado en el móvil**: funciona bien. Pasar la influencia del 100 % al
+   200 % apenas se nota. Es lo esperado: en la predicción el orden ya lo decide
+   casi todo el modelo, y mientras se escribe solo cambia el orden de
+   candidatos muy igualados.
+5. ✅ **Contexto completo con caché K/V**.
+   - **Medida previa** (Python, 6000 casos, acierto entre las 3 primeras):
+
+     | Contexto | Acierto |
+     |---|---|
+     | 3 palabras | 27,9 % |
+     | La frase entera | 29,4 % |
+     | Frase y anteriores, hasta 47 posiciones | 31,6 % |
+
+     El modelo se entrenó con frases seguidas de los subtítulos (ventanas de 48
+     posiciones con `<s>` entre frases), así que aprovecha lo dicho antes.
+   - **Texto**: `InputLogic.getSuggestedWords` lee 600 caracteres antes del
+     cursor. Salen de la caché de 1024 de `RichInputConnection`, sin pedírselos
+     a la app, y se pasan a `PredictorNeuronal.ponerTextoAntes`. Solo se guardan
+     en memoria.
+     - `TextoNeuronal.tokens` pasa el texto a minúsculas, se queda con las
+       palabras y pone `<s>` en cada `. ! ? …` o salto de línea.
+     - Se quita la palabra que se está escribiendo. Si la última palabra no
+       coincide con la del `NgramContext`, se vuelve al contexto de antes.
+   - **Caché K/V** (`ModeloNeuronal.avanzar` y `EstadoNeuronal`): solo se
+     calculan las posiciones nuevas. Las multiplicaciones se reparten entre
+     hasta 4 núcleos y cada fila de pesos se lee una vez para todas las
+     posiciones.
+   - **Dos ventanas desfasadas** (`InferenciaIncremental`): avanzan a la vez.
+     - Cuando una se llena (48 posiciones), vuelve a empezar desde la última
+       palabra y se usa la otra, que tiene al menos 24. Así no hay parones.
+     - La primera versión, con una sola ventana, tenía picos de 400 ms cada 16
+       palabras al recalcular.
+     - Si el cursor salta, se recalculan las últimas 16 posiciones.
+   - **Resultados** de `android/PruebaIncremental.kt`, que simula escribir 600
+     frases de prueba seguidas (4307 palabras):
+     - **Acierto** entre las 3 primeras: **29,6 %**, frente al **25,9 %** con 3
+       palabras sobre las mismas palabras.
+     - La caché da exactamente lo mismo que calcular desde cero (diferencia 0).
+     - Las ventanas largas (de 13 a 48 posiciones) dan las mismas 3 sugerencias
+       que PyTorch en el 100 % de los casos (`android/verificar_ventanas.py`).
+     - **Tiempo por palabra en este servidor**:
+
+       | Hilos | Mediana | p95 | Máximo |
+       |---|---|---|---|
+       | 4 | 15,9 ms | 22,5 ms | 74 ms |
+       | 1 | 51,6 ms | 84 ms | 294 ms |
+
+       Con la versión anterior, que recalculaba todo en cada palabra, eran
+       73 ms de mediana con 1 hilo.
+   - `android/PruebaTexto.kt`: 4 de 4 casos de separación en frases correctos.
+   - APK: `apk/HeliBoard_4.3-beta2-neuronal-es-contexto-debug.apk`.
+6. ✅ **Zonas de pulsación invisibles** (`latin/neural/ZonasNeuronales.kt` y
+   `AjusteTeclas.kt`, llamado al final de `KeyDetector.detectHitKey`).
+   - **Probabilidad de cada letra siguiente**: se suman las probabilidades de
+     las palabras del vocabulario que empiezan por lo tecleado. Las vocales con
+     tilde cuentan para su tecla. Se mezcla un 10 % uniforme para no descartar
+     ninguna letra.
+   - **Elección**: entre las teclas de letra cercanas, la de mayor
+     log P(letra) − d²/(2σ²), con σ = 0,4 tamaños de tecla y d la distancia al
+     centro. Una tecla solo puede quitarle a su vecina un 20 % de su ancho o
+     alto, así que tocando bien dentro siempre sale esa tecla.
+   - **Qué no cambia nunca**: el espacio, el borrado, las mayúsculas y los
+     símbolos. Tampoco actúa fuera del español ni con el ajuste desactivado.
+   - **Datos al día**: el predictor publica las probabilidades junto con el
+     texto anterior a la palabra. Al tocar, se comparan los últimos 100
+     caracteres con el texto en caché de `RichInputConnection`
+     (`getCachedTextBeforeCursor`, sin pedirlo a la app). Si no coinciden,
+     porque se escribe más rápido de lo que calcula el modelo, ese toque no
+     recibe ayuda.
+   - **Ajuste**: "Zonas de pulsación adaptativas", activado por defecto.
+   - **Prueba** `android/PruebaZonas.kt` (QWERTY español simulado): 9 de 9
+     casos correctos.
+     - "muchas gr" con el toque al 10 % dentro de la *s* da *a*; al 40 % o en
+       el centro da *s*.
+     - "no sé lo qu" con el toque al 15 % dentro de la *w* da *e*.
+     - "tengo hamb" con el toque al 10 % dentro de la *f*, fila de abajo, da *r*.
+     - Sin información, con otro contexto o en la barra espaciadora no cambia
+       nada.
+     - Calcular la distribución cuesta 0,5 ms en el peor caso.
+   - **APK**: `apk/HeliBoard_4.3-beta2-neuronal-es-zonas-debug.apk`.
+7. ✅ **Burbuja de pulsación fluida** (como en el vídeo de referencia de Gboard,
+   analizado a 60 fotogramas por segundo).
+   - **Forma**: burbuja redonda (`res/drawable/keyboard_key_feedback_burbuja.xml`)
+     de 1,45 anchos de tecla, centrada una fila por encima de la tecla. Sustituye
+     al rectángulo de los estilos Material y Rounded.
+   - **Entrada** (`KeyPreviewChoreographer`): sale de la tecla subiendo 0,35 altos
+     de tecla, crece del 70 al 100 % y pasa de 40 a 100 % de opacidad en 110 ms,
+     con la curva de desaceleración de Material.
+   - **Salida**: se desvanece y encoge al 85 % en 80 ms.
+   - **Tecla pulsada**: mientras se ve la burbuja, su letra se atenúa al 35 %
+     (`KeyboardView.isKeyLabelDimmed`, activado en `MainKeyboardView`).
+   - **Sin comprobar a la vista**: aquí no hay virtualización y no puede
+     ejecutarse un emulador de Android; solo se ha comprobado que compila.
+   - **APK**: `apk/HeliBoard_4.3-beta2-neuronal-es-burbuja-debug.apk`.
+8. **Propuestas de estilo** (`docs/maquetas/estilos.png`): Brisa (sin bordes),
+   Cápsula (teclas redondeadas con relieve) y Cristal (translúcido con
+   degradado). Pendiente de que el usuario elija.
+9. ✅ **LinceBoard 0.9**.
+   - **Nombre**: LinceBoard en el icono, los ajustes y el corrector. Los textos
+     sobre el proyecto de datos de gestos siguen diciendo HeliBoard, porque ese
+     proyecto es de HeliBoard.
+   - **Identificador**: `es.linceboard` (la compilación de depuración es
+     `es.linceboard.debug`). Se instala junto a HeliBoard, no encima.
+   - **Versión**: versionName 0.9. Se mantiene versionCode 4301 porque las
+     migraciones de ajustes de HeliBoard comparan con él.
+   - **Tema de color «Lince»**: grafito #1F2227 con acento ámbar #F0A23B. Es el
+     tema predeterminado de día y de noche.
+   - **Tipografía de las teclas** (Apariencia): del sistema, Nunito, Quicksand,
+     Poppins, Inter o Lexend. Son OFL y están en `assets/fonts` con
+     `LICENCIAS_OFL.txt`; las variables se fijaron a un grosor legible. Una
+     fuente cargada desde archivo tiene prioridad.
+   - **Muestra**: `docs/maquetas/tipografias.png`.
+   - **Parche completo**: `android/linceboard.patch` (sin assets).
+   - **APK**: `apk/LinceBoard_0.9-debug.apk`.
+10. ✅ **Formas de tecla, esquinas e icono**.
+    - **Opción «Forma de las teclas»** (`keyboard/FormaTeclas.kt`):
+      - estándar;
+      - cápsula: radio de 12 dp, degradado suave y sombra inferior de 2 dp;
+      - cristal: blanco translúcido al 9 % con un filo del 14 %.
+    - **Teclas afectadas**: normales, de función, barra espaciadora e intro. Las
+      ventanas emergentes de teclas mantienen su forma.
+    - **Bordes**: al elegir cápsula o cristal se activan los bordes, porque hace
+      falta su separación entre teclas.
+    - **Fondo con cristal y el tema Lince**: grafito con brillo ámbar arriba a la
+      izquierda. Se aplica por la misma vía que una imagen de fondo.
+    - **Esquinas superiores del teclado** redondeadas a 20 dp, con un
+      `ViewOutlineProvider` sobre `main_keyboard_frame`.
+    - **Tema Lince**: la barra de sugerencias va en el color del fondo
+      (`stripIgualFondo`).
+    - **Icono adaptable** del lince sobre #1D1A39. Los iconos clásicos se generan
+      a partir de él. Muestra: `docs/maquetas/icono.png`.
+    - **Sin comprobar a la vista**: solo se ha comprobado que compila, porque no
+      hay emulador.
+    - **APK**: `apk/LinceBoard_0.9-formas-debug.apk`.

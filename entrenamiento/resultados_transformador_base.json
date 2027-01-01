@@ -1,0 +1,34 @@
+{
+  "4-gramas · 14 M palabras": {
+    "siguiente palabra (acierta la 1ª)": 0.1602,
+    "siguiente palabra (en las 3)": 0.2812,
+    "tras 1 letra (en las 3)": 0.6198,
+    "tras 2 letras (en las 3)": 0.7274,
+    "ahorro de pulsaciones": 0.4936503019978318,
+    "palabras fuera de vocabulario": 0.016,
+    "corrección (acierta la 1ª)": 0.8725418790968682,
+    "corrección (en las 3)": 0.9650400582665696,
+    "  · errata 'insercion' (1ª)": 0.9235569422776911,
+    "  · errata 'omision' (1ª)": 0.6794520547945205,
+    "  · errata 'tilde' (1ª)": 0.85,
+    "  · errata 'transposicion' (1ª)": 0.8587699316628702,
+    "  · errata 'vecina' (1ª)": 0.9080095162569389,
+    "tamaño del vocabulario": 100434
+  },
+  "Transformador · base": {
+    "siguiente palabra (acierta la 1ª)": 0.1726,
+    "siguiente palabra (en las 3)": 0.294,
+    "tras 1 letra (en las 3)": 0.6386,
+    "tras 2 letras (en las 3)": 0.7416,
+    "ahorro de pulsaciones": 0.5074725104537712,
+    "palabras fuera de vocabulario": 0.016,
+    "corrección (acierta la 1ª)": 0.8867443554260743,
+    "corrección (en las 3)": 0.9694100509832484,
+    "  · errata 'insercion' (1ª)": 0.9360374414976599,
+    "  · errata 'omision' (1ª)": 0.7095890410958904,
+    "  · errata 'tilde' (1ª)": 0.875,
+    "  · errata 'transposicion' (1ª)": 0.8929384965831435,
+    "  · errata 'vecina' (1ª)": 0.9111816019032514,
+    "tamaño del vocabulario": 100434
+  }
+}
