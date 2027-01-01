@@ -311,7 +311,7 @@ Si en el móvil resulta lenta, se pasa el mismo algoritmo a C (opción C).
     - **Versión**: versionName 0.9.1, versionCode 4302. Las migraciones de
       HeliBoard llegan hasta 4201, así que no se ejecuta ninguna.
     - **APK**: `apk/LinceBoard_0.9.1-debug.apk`.
-12. **LinceBoard 0.9.2: palabras pegadas, barra espaciadora y burbuja.**
+12. ✅ **LinceBoard 0.9.3: palabras pegadas, barra espaciadora y burbuja.**
     - **Palabras pegadas** (`latin/neural/PalabrasJuntas.kt`): cuando lo tecleado
       no está en el vocabulario, se compara, como en un canal ruidoso, con:
       - una sola palabra: la mejor corrección, la mejor palabra a medio escribir,
@@ -335,9 +335,13 @@ Si en el móvil resulta lenta, se pasa el mismo algoritmo a C (opción C).
       - palabra bien escrita que el modelo no conoce: no se divide en el 96,9 %.
       - Con ventaja ≥ 3 (las que se autocorrigen) hay 518 aciertos y 31 errores.
       - Tarda unos 6 ms más, con una o dos pasadas del modelo de una palabra.
-    - **Barra espaciadora** (estilo Estándar): el margen vertical baja de 9,5 dp a
-      1 dp y el radio pasa a 14 dp. Pasa de unos 25 a 42 dp de alto.
+    - **Barra espaciadora** (estilo Estándar): en Android 8 o superior se usa
+      `drawable-v26/btn_keyboard_spacebar_base.xml`, con un margen del 25 % arriba
+      y abajo, así que la barra medía la mitad de la tecla. Ahora el margen es del
+      4 % y el radio 14 dp, así que mide un 92 % de la tecla, casi el doble. En la
+      versión para Android anterior, el margen baja de 9,5 dp a 1 dp.
     - **Burbuja**: `ALTURA_BURBUJA` pasa de 1,0 a 1,3 alturas de tecla.
     - **README** nuevo para la página del proyecto.
-    - **Versión**: versionName 0.9.2, versionCode 4303. **APK**:
-      `apk/LinceBoard_0.9.2-debug.apk`.
+    - **Versión**: 0.9.2 no se publicó, porque la barra no cambiaba en Android 8 o
+      superior. Sale como versionName 0.9.3, versionCode 4304. **APK**:
+      `apk/LinceBoard_0.9.3-debug.apk`.
