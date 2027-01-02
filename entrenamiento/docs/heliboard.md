@@ -505,3 +505,11 @@ Si en el móvil resulta lenta, se pasa el mismo algoritmo a C (opción C).
     - Cada marca cambia el tamaño dejando fijo el borde contrario (guarda la posición y
       `setFloatingSize`, luego `reloadKeyboard`).
     - Versión 0.9.11, versionCode 4312.
+21. ✅ **LinceBoard 0.9.12: marcas de las esquinas por fuera del teclado flotante.**
+    - Flotando, `InputView` es 14 dp más grande por cada lado y `main_keyboard_frame`
+      lleva ese margen. La posición guardada sigue siendo la del teclado.
+    - Las marcas van en ese margen. `KeyboardSwitcher.updateInsets` solo añade el
+      margen a la zona táctil mientras se ven las marcas
+      (`FloatingKeyboardUtils.margenTactil`).
+    - Al mostrar las marcas, si el teclado toca un borde, se aparta lo justo.
+    - Versión 0.9.12, versionCode 4313.

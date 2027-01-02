@@ -243,10 +243,13 @@ class KeyboardSwitcher private constructor() {
             var touchBottom = inputHeight + EXTENDED_TOUCHABLE_REGION_HEIGHT // Extend touchable region below the keyboard.
             if (Settings.getValues().mIsFloatingKeyboard) {
                 val xy = FloatingKeyboardUtils.readPosition(themeContext, Int.MAX_VALUE, Int.MAX_VALUE)
-                touchLeft = xy.first
-                touchTop = xy.second
-                touchRight = touchLeft + Settings.getValues().mFloatingWidth
-                touchBottom = touchTop + inputHeight
+                // LinceBoard: la vista tiene un margen transparente alrededor; solo se toca si se ven las esquinas
+                val m = FloatingKeyboardUtils.margen(themeContext.resources)
+                val extra = FloatingKeyboardUtils.margenTactil(inputView.root)
+                touchLeft = xy.first - extra
+                touchTop = xy.second - extra
+                touchRight = xy.first + Settings.getValues().mFloatingWidth + extra
+                touchBottom = xy.second + inputHeight - 2 * m + extra
             }
             outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION
             outInsets.touchableRegion.set(touchLeft, touchTop, touchRight, touchBottom)

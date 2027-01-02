@@ -60,7 +60,10 @@ object FloatingKeyboardUtils {
         )
         if (DebugFlags.DEBUG_ENABLED)
             Log.d(TAG, "place floating view at $x, $y, width ${Settings.getValues().mFloatingWidth}, height $actualFloatingHeight")
-        ViewLayoutUtils.placeViewAt(view, x, y, Settings.getValues().mFloatingWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
+        // LinceBoard: alrededor del teclado queda un margen transparente para las marcas de las esquinas.
+        val m = margen(view.resources)
+        ViewLayoutUtils.placeViewAt(view, x - m, y - m, Settings.getValues().mFloatingWidth + 2 * m, ViewGroup.LayoutParams.WRAP_CONTENT)
+        margenMarco(view, m)
         sinRellenoDelSistema(view.findViewById(R.id.keyboard_view), true)
         view.findViewById<View>(R.id.main_keyboard_frame)?.invalidateOutline()
         if (view.findViewById<View>(R.id.float_handle_container)?.isVisible == true)
@@ -84,6 +87,7 @@ object FloatingKeyboardUtils {
         lp.topMargin = 0
         view.findViewById<View>(R.id.float_handle_container)?.isGone = true
         mostrarEsquinas(view, false)
+        margenMarco(view, 0)
         sinRellenoDelSistema(view.findViewById(R.id.keyboard_view), false)
         view.findViewById<View>(R.id.main_keyboard_frame)?.invalidateOutline()
     }
@@ -157,8 +161,8 @@ object FloatingKeyboardUtils {
                     totalX = 0f
                     totalY = 0f
                     inicio = event.eventTime
-                    positionX = lp.leftMargin.toFloat()
-                    positionY = lp.topMargin.toFloat()
+                    positionX = (lp.leftMargin + margen(resources)).toFloat()
+                    positionY = (lp.topMargin + margen(resources)).toFloat()
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -175,9 +179,9 @@ object FloatingKeyboardUtils {
                     positionX = (positionX + dx).coerceIn(0f, (availableWidth - sv.mFloatingWidth).toFloat().coerceAtLeast(0f))
                     val maxY = (availableHeight - extraHeight - actualFloatingHeight).coerceAtLeast(0f)
                     positionY = (positionY + dy).coerceIn(0f, maxY)
-                    lp.leftMargin = positionX.toInt()
-                    lp.topMargin = positionY.toInt()
-                    savePosition(context, lp.leftMargin, lp.topMargin)
+                    lp.leftMargin = positionX.toInt() - margen(resources)
+                    lp.topMargin = positionY.toInt() - margen(resources)
+                    savePosition(context, positionX.toInt(), positionY.toInt())
                     view.layoutParams = lp // to update immediately
                     // LinceBoard: junto al borde de abajo, el asa se ilumina: al soltar, el teclado vuelve a su sitio.
                     val acoplar = positionY >= maxY - distanciaAcople(resources)
@@ -198,7 +202,7 @@ object FloatingKeyboardUtils {
                     val maxY = windowFrame.bottom - windowFrame.top - extraHeight - actualFloatingHeight
                     if (positionY >= maxY - distanciaAcople(resources)) {
                         // Se deja el teclado flotante un poco más arriba, para la próxima vez.
-                        savePosition(context, lp.leftMargin, (maxY - 3 * distanciaAcople(resources)).toInt().coerceAtLeast(0))
+                        savePosition(context, positionX.toInt(), (maxY - 3 * distanciaAcople(resources)).toInt().coerceAtLeast(0))
                         view.findViewById<KeyboardWrapperView>(R.id.keyboard_view_wrapper)?.keyboardActionListener
                             ?.onCodeInput(KeyCode.TOGGLE_FLOATING_WINDOW, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
                     }
@@ -219,6 +223,22 @@ object FloatingKeyboardUtils {
 
     private fun esquinasVisibles(view: View) = esquinas(view).any { it.isVisible }
 
+    /** Margen transparente alrededor del teclado flotante, donde van las marcas de las esquinas. */
+    @JvmStatic
+    fun margen(resources: Resources) = (14 * resources.displayMetrics.density).toInt()
+
+    /** Lo que se amplía la zona táctil por cada lado: el margen, solo si se ven las esquinas. */
+    @JvmStatic
+    fun margenTactil(view: View) = if (esquinasVisibles(view)) margen(view.resources) else 0
+
+    private fun margenMarco(view: View, m: Int) {
+        val marco = view.findViewById<View>(R.id.main_keyboard_frame) ?: return
+        val lp = marco.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        if (lp.leftMargin == m && lp.topMargin == m && lp.rightMargin == m && lp.bottomMargin == m) return
+        lp.setMargins(m, m, m, m)
+        marco.layoutParams = lp
+    }
+
     private fun mostrarEsquinas(view: View, mostrar: Boolean) {
         val grupo = view as? FrameLayout ?: return
         if (mostrar && esquinas(view).isEmpty()) {
@@ -236,7 +256,23 @@ object FloatingKeyboardUtils {
                     (if (izquierda) Gravity.LEFT else Gravity.RIGHT) or (if (arriba) Gravity.TOP else Gravity.BOTTOM)))
             }
         }
+        if (mostrar) {
+            // Si el teclado está pegado a un borde, se aparta lo justo para que se vean las marcas.
+            val m = margen(view.resources)
+            val ancho = windowFrame.right - windowFrame.left
+            val alto = windowFrame.bottom - windowFrame.top
+            val maxX = ancho - Settings.getValues().mFloatingWidth - m
+            val maxY = (alto - extraHeight - actualFloatingHeight).toInt() - m
+            val (x, y) = readPosition(view.context, Int.MAX_VALUE, Int.MAX_VALUE)
+            val nx = if (maxX >= m) x.coerceIn(m, maxX) else x
+            val ny = if (maxY >= m) y.coerceIn(m, maxY) else y
+            if (nx != x || ny != y) {
+                savePosition(view.context, nx, ny)
+                setFloating(view)
+            }
+        }
         esquinas(view).forEach { it.isVisible = mostrar; if (mostrar) it.bringToFront() }
+        view.requestLayout() // para recalcular la zona táctil
     }
 
     /** Marca en forma de L, del color de acento, en una esquina del teclado. */
@@ -251,7 +287,7 @@ object FloatingKeyboardUtils {
         private val trazo = Path()
         override fun draw(canvas: Canvas) {
             val b = bounds
-            val m = pincel.strokeWidth // margen para que no se corte el trazo
+            val m = b.width() * 0.17f // la L queda en el margen, separada del teclado
             val largo = b.width() * 0.6f
             val radio = b.width() * 0.3f
             val x = if (izquierda) b.left + m else b.right - m
@@ -289,8 +325,8 @@ object FloatingKeyboardUtils {
                     startY = event.rawY
                     anchoInicial = Settings.getValues().mFloatingWidth
                     altoInicial = actualFloatingHeight
-                    xInicial = lp.leftMargin
-                    yInicial = lp.topMargin
+                    xInicial = lp.leftMargin + margen(resources)
+                    yInicial = lp.topMargin + margen(resources)
                     ultimoAncho = anchoInicial
                     ultimoAlto = altoInicial
                     alpha = 0.7f
