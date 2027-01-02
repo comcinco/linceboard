@@ -148,6 +148,7 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         // No se vuelve a autocorregir lo que el usuario ya deshizo.
         val hasAutoCorrection = autocorregiria && !CorreccionesUsuario.esRechazada(
             mDictionaryFacilitator.mainLocale, typedWordString, suggestionsContainer.firstOrNull()?.word)
+            && !PredictorNeuronal.esDivisionDudosa(suggestionsContainer.firstOrNull())
         val typedWordInfo = SuggestedWordInfo(typedWordString, "", SuggestedWordInfo.MAX_SCORE,
             SuggestedWordInfo.KIND_TYPED, typedWordFirstOccurrenceWordInfo?.sourceDict ?: Dictionary.DICTIONARY_USER_TYPED,
             SuggestedWordInfo.NOT_AN_INDEX , SuggestedWordInfo.NOT_A_CONFIDENCE)

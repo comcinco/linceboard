@@ -15,7 +15,11 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import helium314.keyboard.keyboard.KeyboardSwitcher
+import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
+import helium314.keyboard.latin.KeyboardWrapperView
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.common.ColorType
+import helium314.keyboard.latin.common.Constants
 import helium314.keyboard.latin.define.DebugFlags
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.settings.setFloatingSize
@@ -92,8 +96,11 @@ object FloatingKeyboardUtils {
         if (Settings.getValues().mToolbarMode == ToolbarMode.HIDDEN) 0
         else resources.getDimension(R.dimen.config_suggestions_strip_height).toInt()
 
+    /** Distancia al borde de abajo a la que el teclado flotante vuelve a su sitio al soltarlo. */
+    private fun distanciaAcople(resources: Resources) = 40 * resources.displayMetrics.density
+
     @SuppressLint("ClickableViewAccessibility")
-    private fun View.setDragListener(view: View) {
+    private fun ImageView.setDragListener(view: View) {
         var startX = 0f
         var startY = 0f
         val lp = view.layoutParams as ViewGroup.MarginLayoutParams
@@ -115,11 +122,29 @@ object FloatingKeyboardUtils {
                     val availableWidth = windowFrame.right - windowFrame.left
                     val availableHeight = windowFrame.bottom - windowFrame.top
                     positionX = (positionX + dx).coerceIn(0f, (availableWidth - sv.mFloatingWidth).toFloat())
-                    positionY = (positionY + dy).coerceIn(0f, availableHeight - extraHeight - actualFloatingHeight)
+                    val maxY = availableHeight - extraHeight - actualFloatingHeight
+                    positionY = (positionY + dy).coerceIn(0f, maxY)
                     lp.leftMargin = positionX.toInt()
                     lp.topMargin = positionY.toInt()
                     savePosition(context, lp.leftMargin, lp.topMargin)
                     view.layoutParams = lp // to update immediately
+                    // LinceBoard: junto al borde de abajo, el asa se ilumina: al soltar, el teclado vuelve a su sitio.
+                    val acoplar = positionY >= maxY - distanciaAcople(resources)
+                    alpha = if (acoplar) 1f else 0.6f
+                    setColorFilter(if (acoplar) Settings.getValues().mColors.get(ColorType.ACTION_KEY_BACKGROUND) else 0,
+                        android.graphics.PorterDuff.Mode.SRC_IN)
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    alpha = 1f
+                    clearColorFilter()
+                    val maxY = windowFrame.bottom - windowFrame.top - extraHeight - actualFloatingHeight
+                    if (event.action == MotionEvent.ACTION_UP && positionY >= maxY - distanciaAcople(resources)) {
+                        // Se deja el teclado flotante un poco más arriba, para la próxima vez.
+                        savePosition(context, lp.leftMargin, (maxY - 3 * distanciaAcople(resources)).toInt().coerceAtLeast(0))
+                        view.findViewById<KeyboardWrapperView>(R.id.keyboard_view_wrapper)?.keyboardActionListener
+                            ?.onCodeInput(KeyCode.TOGGLE_FLOATING_WINDOW, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
+                    }
                     true
                 }
                 else -> false

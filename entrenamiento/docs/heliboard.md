@@ -468,3 +468,28 @@ Si en el móvil resulta lenta, se pasa el mismo algoritmo a C (opción C).
       usa desde los ajustes, nunca desde el servicio del teclado. El README y la
       tarjeta de estado se han corregido para decirlo.
     - Versión 0.9.9, versionCode 4310.
+19. ✅ **LinceBoard 0.9.10: corrección por canal ruidoso y teclado flotante.**
+    - **Modelo de erratas común** (`neural/CanalErratas.kt`): se extrae de
+      `PalabrasJuntas` (sin cambiar los resultados: la prueba da lo mismo con la
+      versión anterior). Añade `costeEscribiendo(tecleado, candidata)`, que cuenta
+      como gratis lo que falta por escribir.
+    - **Orden mientras se escribe** (`FusionNeuronal.ordenarCanal`):
+      - clave = peso · log P − λ · coste de la errata + bono personal +
+        0,3 · puntuación nativa (en nats). Lo que no tiene log P (emojis, varias
+        palabras…) va detrás.
+      - **Medida** (`android/PruebaCorreccion.kt`, 1500 erratas en frases de
+        `datos/test.txt`; las candidatas son las palabras del vocabulario con coste
+        ≤ 9): λ = 0 acierta el 47,3 %, λ = 1 el 91,5 %, λ = 2 el 96,2 % y λ = 3 el
+        96,9 % (el máximo, 97,1 %, está en 3,5). Se usa **λ = 3**.
+        Registro: `registros/prueba_correccion.log`.
+    - **Palabras juntas**:
+      - con ventaja > 0 la división va primera (en el centro);
+      - solo con ventaja ≥ 3 es `KIND_WHITELIST` y se autocorrige;
+      - si no, `Suggest` no autocorrige (`PredictorNeuronal.esDivisionDudosa`).
+    - **Teclado flotante** (ya venía de HeliBoard: tecla FLOATING o pulsación larga
+      en la coma):
+      - al arrastrar el asa a menos de 40 dp del borde de abajo, se ilumina con
+        el color de acento;
+      - al soltar, se envía `TOGGLE_FLOATING_WINDOW`, y se guarda una posición
+        flotante un poco más arriba para la próxima vez.
+    - Versión 0.9.10, versionCode 4311.

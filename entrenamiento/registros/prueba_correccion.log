@@ -1,0 +1,31 @@
+casos 1500 (sin la palabra buena entre las candidatas: 0)
+peso de la frecuencia sin contexto 0.0:
+  ? 0.00  aciertos 47.3 %
+  ? 0.50  aciertos 78.6 %
+  ? 1.00  aciertos 91.5 %
+  ? 1.50  aciertos 94.9 %
+  ? 2.00  aciertos 96.2 %
+  ? 2.50  aciertos 96.6 %
+  ? 3.00  aciertos 96.9 %
+  ? 3.50  aciertos 97.1 %
+  ? 4.00  aciertos 96.8 %
+  ? 5.00  aciertos 96.7 %
+peso de la frecuencia sin contexto 0.3:
+  ? 0.00  aciertos 43.7 %
+  ? 0.50  aciertos 79.3 %
+  ? 1.00  aciertos 92.1 %
+  ? 1.50  aciertos 95.3 %
+  ? 2.00  aciertos 96.0 %
+  ? 2.50  aciertos 96.4 %
+  ? 3.00  aciertos 96.7 %
+  ? 3.50  aciertos 96.6 %
+  ? 4.00  aciertos 96.5 %
+  ? 5.00  aciertos 96.5 %
+?se supone que la del centro es la? + ?sigerrncia?:
+  ? 1.0: diferencia (lp -6.6, coste 6.0), sugerencia (lp -11.8, coste 4.0), sugerencias (lp -13.0, coste 7.0), diferencias (lp -11.9, coste 9.0)
+  ? 2.0: diferencia (lp -6.6, coste 6.0), sugerencia (lp -11.8, coste 4.0), sugerencias (lp -13.0, coste 7.0), diferencias (lp -11.9, coste 9.0)
+  ? 3.0: sugerencia (lp -11.8, coste 4.0), diferencia (lp -6.6, coste 6.0), sugerencias (lp -13.0, coste 7.0), diferencias (lp -11.9, coste 9.0)
+?la palabra que coloca en el centro de las sugerencias , se supone que? + ?landel?:
+  ? 1.0: lance (lp -10.5, coste 5.0), panel (lp -11.8, coste 5.0), mande (lp -10.5, coste 6.5), mando (lp -9.3, coste 8.5)
+  ? 2.0: lance (lp -10.5, coste 5.0), panel (lp -11.8, coste 5.0), mande (lp -10.5, coste 6.5), ansel (lp -14.1, coste 5.0)
+  ? 3.0: lance (lp -10.5, coste 5.0), panel (lp -11.8, coste 5.0), ansel (lp -14.1, coste 5.0), mande (lp -10.5, coste 6.5)

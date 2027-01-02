@@ -226,7 +226,10 @@ object PredictorNeuronal {
         val lps = Array(infos.size) { FusionNeuronal.logProb(m, lp, infos[it].word) }
         val nuevo = BooleanArray(infos.size) { it >= candidatos.size }
         val bonos = FloatArray(infos.size) { if (esPersonal(infos[it])) FusionNeuronal.BONO_PERSONAL_ESCRITURA else 0f }
-        val orden = FusionNeuronal.ordenarEscritura(infos.map { it.score }.toIntArray(), lps, peso, nuevo, bonos)
+        val costes = Array(infos.size) { i ->
+            if (lps[i] == null) null else CanalErratas.costeEscribiendo(tecleado, infos[i].word, FusionNeuronal.COSTE_COMPLETAR)
+        }
+        val orden = FusionNeuronal.ordenarEscritura(infos.map { it.score }.toIntArray(), lps, peso, nuevo, bonos, costes)
         val puntuaciones = FusionNeuronal.reasignar(infos.map { it.score }.toIntArray(), orden.size)
         val resultado = orden.mapIndexedTo(ArrayList(orden.size + 1)) { k, i ->
             val original = infos[i]
@@ -247,11 +250,13 @@ object PredictorNeuronal {
         val d = try { pj.dividir(tecleado, lp) { id -> logProbs(m, ids + id) } } catch (e: Exception) { Log.w(TAG, "palabras juntas", e); null }
             ?: return
         resultado.removeAll { it.word.equals(d.texto, ignoreCase = true) }
+        // Si explica lo tecleado mejor que cualquier palabra sola, va en el centro. Solo se autocorrige
+        // con ventaja clara; si no, se queda como sugerencia (ver esDivisionDudosa).
         val segura = d.ventaja >= VENTAJA_AUTOCORREGIR
-        val pos = if (segura || resultado.isEmpty()) 0 else 1
+        val pos = if (d.ventaja > 0f || resultado.isEmpty()) 0 else 1
         val puntuacion = when {
             resultado.isEmpty() -> SuggestedWordInfo.MAX_SCORE / 2
-            segura -> resultado[0].score + 1
+            pos == 0 -> resultado[0].score + 1
             else -> resultado[0].score
         }
         val tipo = if (segura) SuggestedWordInfo.KIND_WHITELIST else SuggestedWordInfo.KIND_CORRECTION
@@ -281,6 +286,10 @@ object PredictorNeuronal {
             resultado.add(1, primera.copy(score = resultado[0].score - 1).also { it.wordToReplace = primera.wordToReplace })
         }
     }
+
+    /** Una división en dos palabras que va primera pero no es lo bastante segura para autocorregir. */
+    fun esDivisionDudosa(info: SuggestedWordInfo?) = info != null && info.sourceDict is DiccionarioNeuronal
+        && ' ' in info.word && !info.isKindOf(SuggestedWordInfo.KIND_WHITELIST)
 
     private fun esPersonal(info: SuggestedWordInfo) = when (info.sourceDict.mDictType) {
         Dictionary.TYPE_USER_HISTORY, Dictionary.TYPE_USER, Dictionary.TYPE_CONTACTS -> true

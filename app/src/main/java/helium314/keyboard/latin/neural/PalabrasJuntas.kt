@@ -40,7 +40,7 @@ class PalabrasJuntas(private val m: ModeloNeuronal) {
             val ids = porForma[parte] ?: continue
             var mejor = -1; var mejorLp = Float.NEGATIVE_INFINITY
             for (id in ids) {
-                val v = lp[id] - costeTildes(t.substring(0, corte), m.vocab[id])
+                val v = lp[id] - CanalErratas.costeTildes(t.substring(0, corte), m.vocab[id])
                 if (v > mejorLp) { mejorLp = v; mejor = id }
             }
             if (mejor >= 0) { primeras.add(mejor to mejorLp); cortes.add(corte) }
@@ -93,8 +93,8 @@ class PalabrasJuntas(private val m: ModeloNeuronal) {
             if (base < mejor) continue
             val c = if (f.length > tb.length && f.startsWith(tb)) COSTE_COMPLETAR
                     else if (f.length > tb.length + 2) continue
-                    else coste(tb, f, mejor - base)
-            val v = base - c - costeTildes(original, m.vocab[id])
+                    else CanalErratas.coste(tb, f, mejor - base)
+            val v = base - c - CanalErratas.costeTildes(original, m.vocab[id])
             if (v > mejor) mejor = v
         }
         return mejor
@@ -108,7 +108,7 @@ class PalabrasJuntas(private val m: ModeloNeuronal) {
             if (f.length < tb.length - 2 || f.length > tb.length + 2) continue
             val base = lp[id]
             if (base < mejor) continue
-            val v = base - coste(tb, f, mejor - base) - costeTildes(original, m.vocab[id])
+            val v = base - CanalErratas.coste(tb, f, mejor - base) - CanalErratas.costeTildes(original, m.vocab[id])
             if (v > mejor) { mejor = v; mejorId = id }
         }
         return if (mejorId < 0) null else mejorId to mejor
@@ -122,47 +122,8 @@ class PalabrasJuntas(private val m: ModeloNeuronal) {
             mapa.getOrPut(formas[id]) { ArrayList(1) }.add(id)
     }.mapValues { it.value.toIntArray() }
 
-    /**
-     * Coste de convertir [a] en [b] (ambas sin tildes): distancia de edición con pesos, con
-     * transposiciones y teclas vecinas más baratas. Deja de calcular si pasa de [tope].
-     */
-    private fun coste(a: String, b: String, tope: Float): Float {
-        val n = a.length; val k = b.length
-        if (n == 0) return k * C_INSERCION
-        var ant2 = FloatArray(k + 1); var ant = FloatArray(k + 1) { it * C_INSERCION }; var cur = FloatArray(k + 1)
-        val limite = if (tope.isFinite()) -tope else Float.MAX_VALUE
-        for (i in 1..n) {
-            cur[0] = i * C_INSERCION
-            var minFila = cur[0]
-            for (j in 1..k) {
-                val ca = a[i - 1]; val cb = b[j - 1]
-                var v = ant[j - 1] + if (ca == cb) 0f else if (vecinas(ca, cb)) C_VECINA else C_SUSTITUCION
-                v = minOf(v, ant[j] + C_INSERCION, cur[j - 1] + C_INSERCION)
-                if (i > 1 && j > 1 && ca == b[j - 2] && a[i - 2] == cb) v = minOf(v, ant2[j - 2] + C_TRANSPOSICION)
-                cur[j] = v
-                if (v < minFila) minFila = v
-            }
-            if (minFila > limite) return Float.MAX_VALUE
-            val t = ant2; ant2 = ant; ant = cur; cur = t
-        }
-        return ant[k]
-    }
-
-    /** Cada tilde de [palabra] que no se tecleó cuesta poco (se omiten a menudo); la que sobra, más. */
-    private fun costeTildes(tecleado: String, palabra: String): Float {
-        var c = 0f
-        for (ch in palabra) if (ch in TILDES && ch !in tecleado) c += C_TILDE
-        for (ch in tecleado) if (ch in TILDES && ch !in palabra) c += C_SUSTITUCION
-        return c
-    }
-
     companion object {
         // Costes en log-probabilidad (nats). Ajustados con android/PruebaJuntas.kt.
-        var C_VECINA = 2.0f
-        var C_SUSTITUCION = 3.5f
-        var C_INSERCION = 3.0f
-        var C_TRANSPOSICION = 2.5f
-        var C_TILDE = 0.4f
         var COSTE_ESPACIO = 2.5f
         var COSTE_COMPLETAR = 0.5f
         var MARGEN = -1.0f
@@ -172,28 +133,9 @@ class PalabrasJuntas(private val m: ModeloNeuronal) {
         private const val MIN_SEGUNDA = 2
         private const val MAX_PRIMERAS = 3
         private const val LETRAS = "abcdefghijklmnopqrstuvwxyzáéíóúüñ"
-        private const val TILDES = "áéíóúü"
         private val UNA_LETRA = setOf("a", "y", "o", "e", "u")
         private val CLITICOS = setOf("me", "te", "se", "lo", "la", "le", "los", "las", "les", "nos", "os", "melo", "mela", "telo", "tela", "selo", "sela")
 
-        fun sinTildes(s: String): String {
-            val sb = StringBuilder(s.length)
-            for (c in s) sb.append(when (c) { 'á' -> 'a'; 'é' -> 'e'; 'í' -> 'i'; 'ó' -> 'o'; 'ú', 'ü' -> 'u'; else -> c })
-            return sb.toString()
-        }
-
-        private val FILAS = arrayOf("qwertyuiop", "asdfghjklñ", "zxcvbnm")
-        private val VECINAS: Map<Char, Set<Char>> = HashMap<Char, MutableSet<Char>>().also { mapa ->
-            // Vecinas en el QWERTY español: a los lados en la fila y las que se solapan arriba y abajo.
-            // Aproximación: en las filas de arriba y abajo, las de la misma posición y las de al lado.
-            for ((f, fila) in FILAS.withIndex()) for ((i, c) in fila.withIndex()) {
-                val s = mapa.getOrPut(c) { HashSet() }
-                for (g in f - 1..f + 1) {
-                    if (g !in FILAS.indices) continue
-                    for (d in i - 1..i + 1) if (d in FILAS[g].indices && FILAS[g][d] != c) s.add(FILAS[g][d])
-                }
-            }
-        }
-        private fun vecinas(a: Char, b: Char) = VECINAS[a]?.contains(b) == true
+        fun sinTildes(s: String) = CanalErratas.sinTildes(s)
     }
 }

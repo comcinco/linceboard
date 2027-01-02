@@ -26,6 +26,15 @@ object FusionNeuronal {
     const val BONO_NATIVO = 0.5f   // diccionario principal
     /** Mientras se escribe: palabras que el usuario ya ha escrito (historial, diccionario personal). */
     const val BONO_PERSONAL_ESCRITURA = 1.5f
+    /**
+     * Al corregir: cuánto pesa el coste de la errata (CanalErratas) frente al contexto. Medido con
+     * android/PruebaCorreccion.kt (1500 erratas en frases no vistas): λ = 1 acierta el 91,5 %, λ = 3 el 97 %.
+     */
+    const val LAMBDA_ERRATAS = 3f
+    /** Peso de la puntuación del motor nativo al escribir (sabe dónde tocó el dedo, pero sin contexto). */
+    const val PESO_NATIVO_ESCRITURA = 0.3f
+    /** Coste (en el modelo de erratas) de que la palabra aún no esté terminada. */
+    const val COSTE_COMPLETAR = 0.5f
     /** Umbral para añadir completados que el motor nativo no propuso (p ≥ ~0,1 %). */
     const val LP_MINIMA_COMPLETADO = -7f
 
@@ -51,12 +60,32 @@ object FusionNeuronal {
      * Devuelve el nuevo orden (índices).
      */
     fun ordenarEscritura(puntuaciones: IntArray, lps: Array<Float?>, peso: Float, noPrimero: BooleanArray,
-                         bonos: FloatArray = FloatArray(puntuaciones.size)): IntArray {
+                         bonos: FloatArray = FloatArray(puntuaciones.size), costes: Array<Float?>? = null): IntArray {
+        if (costes != null) return ordenarCanal(puntuaciones, lps, peso, noPrimero, bonos, costes)
         val minimaConocida = lps.filterNotNull().minOrNull() ?: 0f
         val claves = FloatArray(puntuaciones.size) { i ->
             puntuaciones[i] / UNIDAD_NATIVA + (peso * (lps[i] ?: minimaConocida) + bonos[i]) / NATS_POR_UNIDAD_NATIVA
         }
-        val orden = puntuaciones.indices.sortedByDescending { claves[it] }.toMutableList()
+        return primeroValido(puntuaciones.indices.sortedByDescending { claves[it] }.toMutableList(), noPrimero)
+    }
+
+    /**
+     * Canal ruidoso (en nats): peso · log P(palabra | contexto) − λ · coste de la errata + bonificación
+     * + un poco de la puntuación nativa. Las que no tienen log P ni coste (emojis, atajos, varias
+     * palabras) van detrás de las demás, en su orden nativo.
+     */
+    private fun ordenarCanal(puntuaciones: IntArray, lps: Array<Float?>, peso: Float, noPrimero: BooleanArray,
+                             bonos: FloatArray, costes: Array<Float?>): IntArray {
+        val juzgable = BooleanArray(lps.size) { lps[it] != null && costes[it] != null }
+        val claves = FloatArray(lps.size) { i ->
+            val nativo = PESO_NATIVO_ESCRITURA * NATS_POR_UNIDAD_NATIVA * puntuaciones[i] / UNIDAD_NATIVA
+            if (juzgable[i]) peso * lps[i]!! - LAMBDA_ERRATAS * costes[i]!! + bonos[i] + nativo else nativo
+        }
+        val orden = lps.indices.sortedWith(compareByDescending<Int> { juzgable[it] }.thenByDescending { claves[it] }).toMutableList()
+        return primeroValido(orden, noPrimero)
+    }
+
+    private fun primeroValido(orden: MutableList<Int>, noPrimero: BooleanArray): IntArray {
         if (orden.isNotEmpty() && noPrimero[orden[0]]) {
             val primeroValido = orden.indexOfFirst { !noPrimero[it] }
             if (primeroValido > 0) orden.add(0, orden.removeAt(primeroValido))
