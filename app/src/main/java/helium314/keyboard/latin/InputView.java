@@ -117,7 +117,9 @@ public final class InputView extends FrameLayout {
         marco.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(final View view, final Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight() + Math.round(radio), radio);
+                // Flotando, también se redondean las esquinas de abajo.
+                final boolean flotante = Settings.getValues().mIsFloatingKeyboard;
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight() + (flotante ? 0 : Math.round(radio)), radio);
             }
         });
         marco.setClipToOutline(true);

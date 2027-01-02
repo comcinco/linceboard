@@ -2,7 +2,20 @@ package helium314.keyboard.latin.utils
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.ColorStateList
 import android.content.res.Resources
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.PorterDuff
+import android.graphics.drawable.Drawable
+import android.view.Gravity
+import android.view.ViewConfiguration
+import android.widget.FrameLayout
+import androidx.core.graphics.ColorUtils
+import kotlin.math.abs
 import android.graphics.Rect
 import android.os.Build
 import android.view.MotionEvent
@@ -48,11 +61,15 @@ object FloatingKeyboardUtils {
         if (DebugFlags.DEBUG_ENABLED)
             Log.d(TAG, "place floating view at $x, $y, width ${Settings.getValues().mFloatingWidth}, height $actualFloatingHeight")
         ViewLayoutUtils.placeViewAt(view, x, y, Settings.getValues().mFloatingWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
+        sinRellenoDelSistema(view.findViewById(R.id.keyboard_view), true)
+        view.findViewById<View>(R.id.main_keyboard_frame)?.invalidateOutline()
         if (view.findViewById<View>(R.id.float_handle_container)?.isVisible == true)
             return
         view.findViewById<View>(R.id.float_handle_container)?.isVisible = true
-        view.findViewById<ImageView>(R.id.drag_handle)?.setDragListener(view)
-        view.findViewById<ImageView>(R.id.resize_handle)?.setResizeListener(lp)
+        view.findViewById<ImageView>(R.id.drag_handle)?.apply {
+            imageTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(Settings.getValues().mColors.get(ColorType.KEY_TEXT), 0x80))
+            setDragListener(view)
+        }
     }
 
     @JvmStatic
@@ -66,6 +83,9 @@ object FloatingKeyboardUtils {
         lp.leftMargin = 0
         lp.topMargin = 0
         view.findViewById<View>(R.id.float_handle_container)?.isGone = true
+        mostrarEsquinas(view, false)
+        sinRellenoDelSistema(view.findViewById(R.id.keyboard_view), false)
+        view.findViewById<View>(R.id.main_keyboard_frame)?.invalidateOutline()
     }
 
     @JvmStatic
@@ -99,18 +119,46 @@ object FloatingKeyboardUtils {
     /** Distancia al borde de abajo a la que el teclado flotante vuelve a su sitio al soltarlo. */
     private fun distanciaAcople(resources: Resources) = 40 * resources.displayMetrics.density
 
+    /**
+     * LinceBoard: flotando, el teclado no deja debajo el hueco de la barra de navegación
+     * (el sistema se lo pasa a la vista como relleno).
+     */
+    private fun sinRellenoDelSistema(teclado: View?, flotante: Boolean) {
+        teclado ?: return
+        if (flotante) {
+            teclado.setOnApplyWindowInsetsListener { v, insets ->
+                if (v.paddingTop != 0 || v.paddingBottom != 0) v.setPadding(v.paddingLeft, 0, v.paddingRight, 0)
+                insets
+            }
+            if (teclado.paddingTop != 0 || teclado.paddingBottom != 0)
+                teclado.setPadding(teclado.paddingLeft, 0, teclado.paddingRight, 0)
+        } else {
+            teclado.setOnApplyWindowInsetsListener(null)
+            teclado.requestApplyInsets()
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     private fun ImageView.setDragListener(view: View) {
         var startX = 0f
         var startY = 0f
+        var totalX = 0f
+        var totalY = 0f
+        var inicio = 0L
         val lp = view.layoutParams as ViewGroup.MarginLayoutParams
-        var positionX = lp.leftMargin.toFloat()
-        var positionY = lp.topMargin.toFloat()
+        var positionX = 0f
+        var positionY = 0f
+        val umbral = ViewConfiguration.get(context).scaledTouchSlop
         setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     startX = event.rawX
                     startY = event.rawY
+                    totalX = 0f
+                    totalY = 0f
+                    inicio = event.eventTime
+                    positionX = lp.leftMargin.toFloat()
+                    positionY = lp.topMargin.toFloat()
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -118,11 +166,14 @@ object FloatingKeyboardUtils {
                     val dy = event.rawY - startY
                     startX = event.rawX
                     startY = event.rawY
+                    totalX += abs(dx)
+                    totalY += abs(dy)
+                    if (totalX + totalY < umbral) return@setOnTouchListener true
                     val sv = Settings.getValues()
                     val availableWidth = windowFrame.right - windowFrame.left
                     val availableHeight = windowFrame.bottom - windowFrame.top
-                    positionX = (positionX + dx).coerceIn(0f, (availableWidth - sv.mFloatingWidth).toFloat())
-                    val maxY = availableHeight - extraHeight - actualFloatingHeight
+                    positionX = (positionX + dx).coerceIn(0f, (availableWidth - sv.mFloatingWidth).toFloat().coerceAtLeast(0f))
+                    val maxY = (availableHeight - extraHeight - actualFloatingHeight).coerceAtLeast(0f)
                     positionY = (positionY + dy).coerceIn(0f, maxY)
                     lp.leftMargin = positionX.toInt()
                     lp.topMargin = positionY.toInt()
@@ -131,15 +182,21 @@ object FloatingKeyboardUtils {
                     // LinceBoard: junto al borde de abajo, el asa se ilumina: al soltar, el teclado vuelve a su sitio.
                     val acoplar = positionY >= maxY - distanciaAcople(resources)
                     alpha = if (acoplar) 1f else 0.6f
-                    setColorFilter(if (acoplar) Settings.getValues().mColors.get(ColorType.ACTION_KEY_BACKGROUND) else 0,
-                        android.graphics.PorterDuff.Mode.SRC_IN)
+                    if (acoplar) setColorFilter(sv.mColors.get(ColorType.ACTION_KEY_BACKGROUND), PorterDuff.Mode.SRC_IN)
+                    else clearColorFilter()
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     alpha = 1f
                     clearColorFilter()
+                    if (event.action != MotionEvent.ACTION_UP) return@setOnTouchListener true
+                    if (totalX + totalY < umbral && event.eventTime - inicio < ViewConfiguration.getLongPressTimeout()) {
+                        // Un toque: se muestran (o se ocultan) las esquinas para cambiar el tamaño.
+                        mostrarEsquinas(view, !esquinasVisibles(view))
+                        return@setOnTouchListener true
+                    }
                     val maxY = windowFrame.bottom - windowFrame.top - extraHeight - actualFloatingHeight
-                    if (event.action == MotionEvent.ACTION_UP && positionY >= maxY - distanciaAcople(resources)) {
+                    if (positionY >= maxY - distanciaAcople(resources)) {
                         // Se deja el teclado flotante un poco más arriba, para la próxima vez.
                         savePosition(context, lp.leftMargin, (maxY - 3 * distanciaAcople(resources)).toInt().coerceAtLeast(0))
                         view.findViewById<KeyboardWrapperView>(R.id.keyboard_view_wrapper)?.keyboardActionListener
@@ -152,41 +209,121 @@ object FloatingKeyboardUtils {
         }
     }
 
+    // ---------- LinceBoard: esquinas para cambiar el tamaño ----------
+
+    private const val ETIQUETA_ESQUINA = "esquina_flotante"
+
+    private fun esquinas(view: View): List<View> =
+        (view as? ViewGroup)?.let { g -> (0 until g.childCount).map { g.getChildAt(it) }.filter { it.tag == ETIQUETA_ESQUINA } }
+            ?: emptyList()
+
+    private fun esquinasVisibles(view: View) = esquinas(view).any { it.isVisible }
+
+    private fun mostrarEsquinas(view: View, mostrar: Boolean) {
+        val grupo = view as? FrameLayout ?: return
+        if (mostrar && esquinas(view).isEmpty()) {
+            val lado = (36 * view.resources.displayMetrics.density).toInt()
+            for (esquina in 0..3) {
+                val izquierda = esquina % 2 == 0
+                val arriba = esquina < 2
+                grupo.addView(View(view.context).apply {
+                    tag = ETIQUETA_ESQUINA
+                    background = MarcaEsquina(izquierda, arriba, Settings.getValues().mColors.get(ColorType.ACTION_KEY_BACKGROUND),
+                        3.5f * resources.displayMetrics.density)
+                    contentDescription = context.getString(R.string.mover_teclado_flotante)
+                    setEsquinaListener(view, izquierda, arriba)
+                }, FrameLayout.LayoutParams(lado, lado,
+                    (if (izquierda) Gravity.LEFT else Gravity.RIGHT) or (if (arriba) Gravity.TOP else Gravity.BOTTOM)))
+            }
+        }
+        esquinas(view).forEach { it.isVisible = mostrar; if (mostrar) it.bringToFront() }
+    }
+
+    /** Marca en forma de L, del color de acento, en una esquina del teclado. */
+    private class MarcaEsquina(private val izquierda: Boolean, private val arriba: Boolean, color: Int, grosor: Float) : Drawable() {
+        private val pincel = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = grosor
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            this.color = color
+        }
+        private val trazo = Path()
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            val m = pincel.strokeWidth // margen para que no se corte el trazo
+            val largo = b.width() * 0.6f
+            val radio = b.width() * 0.3f
+            val x = if (izquierda) b.left + m else b.right - m
+            val y = if (arriba) b.top + m else b.bottom - m
+            val sx = if (izquierda) 1 else -1
+            val sy = if (arriba) 1 else -1
+            trazo.reset()
+            trazo.moveTo(x, y + sy * largo)
+            trazo.lineTo(x, y + sy * radio)
+            trazo.quadTo(x, y, x + sx * radio, y)
+            trazo.lineTo(x + sx * largo, y)
+            canvas.drawPath(trazo, pincel)
+        }
+        override fun setAlpha(alpha: Int) { pincel.alpha = alpha }
+        override fun setColorFilter(colorFilter: ColorFilter?) { pincel.colorFilter = colorFilter }
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity() = PixelFormat.TRANSLUCENT
+    }
+
     @SuppressLint("ClickableViewAccessibility")
-    private fun View.setResizeListener(lp: ViewGroup.MarginLayoutParams) {
+    private fun View.setEsquinaListener(view: View, izquierda: Boolean, arriba: Boolean) {
         var startX = 0f
         var startY = 0f
-        val scale = 3 / context.resources.displayMetrics.density
+        var anchoInicial = 0
+        var altoInicial = 0
+        var xInicial = 0
+        var yInicial = 0
+        var ultimoAncho = 0
+        var ultimoAlto = 0
         setOnTouchListener { _, event ->
+            val lp = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return@setOnTouchListener false
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     startX = event.rawX
                     startY = event.rawY
+                    anchoInicial = Settings.getValues().mFloatingWidth
+                    altoInicial = actualFloatingHeight
+                    xInicial = lp.leftMargin
+                    yInicial = lp.topMargin
+                    ultimoAncho = anchoInicial
+                    ultimoAlto = altoInicial
+                    alpha = 0.7f
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - startX
-                    val dy = event.rawY - startY
-                    startX = event.rawX
-                    startY = event.rawY
-                    val availableWidth = windowFrame.right - windowFrame.left
-                    val availableHeight = windowFrame.bottom - windowFrame.top
-                    val maxWidth = (availableWidth * 0.9f).toInt()
-                    val maxHeight = (availableHeight * 0.9f).toInt()
-                    // min size should be independent of orientation
-                    val minWidth = (minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels) * 0.2)
-                        .toInt().coerceAtLeast(200)
-                    val minHeight = (minWidth * 0.75).toInt()
-                    // avoid setting window outside windowFrame, view behaves strange otherwise
-                    val newWidth = (Settings.getValues().mFloatingWidth + dx / scale).toInt()
-                        .coerceIn(minWidth, maxWidth)
-                        .coerceAtMost(availableWidth - lp.leftMargin)
-                    val newHeight = (actualFloatingHeight + dy / scale).toInt()
-                        .coerceIn(minHeight, maxHeight)
-                        .coerceAtMost(availableHeight - extraHeight.toInt() - lp.topMargin)
-                    setFloatingSize(context, newWidth, newHeight)
+                    val dx = (event.rawX - startX).toInt()
+                    val dy = (event.rawY - startY).toInt()
+                    val disponibleAncho = windowFrame.right - windowFrame.left
+                    val disponibleAlto = windowFrame.bottom - windowFrame.top
+                    val dm = resources.displayMetrics
+                    // tamaño mínimo independiente de la orientación
+                    val minAncho = (minOf(dm.widthPixels, dm.heightPixels) * 0.2).toInt().coerceAtLeast(200)
+                    val minAlto = (minAncho * 0.75).toInt()
+                    // borde fijo: el contrario a la esquina que se arrastra
+                    val derecha = xInicial + anchoInicial
+                    val abajo = yInicial + altoInicial
+                    val maxAncho = ((disponibleAncho * 0.95f).toInt()).coerceAtMost(if (izquierda) derecha else disponibleAncho - xInicial)
+                    val maxAlto = ((disponibleAlto * 0.9f).toInt() - extraHeight.toInt())
+                        .coerceAtMost(if (arriba) abajo else disponibleAlto - extraHeight.toInt() - yInicial)
+                    val ancho = (anchoInicial + if (izquierda) -dx else dx).coerceIn(minAncho, maxAncho.coerceAtLeast(minAncho))
+                    val alto = (altoInicial + if (arriba) -dy else dy).coerceIn(minAlto, maxAlto.coerceAtLeast(minAlto))
+                    if (abs(ancho - ultimoAncho) < 3 && abs(alto - ultimoAlto) < 3) return@setOnTouchListener true
+                    ultimoAncho = ancho
+                    ultimoAlto = alto
+                    savePosition(context, if (izquierda) derecha - ancho else xInicial, if (arriba) abajo - alto else yInicial)
+                    setFloatingSize(context, ancho, alto)
                     KeyboardSwitcher.getInstance().reloadKeyboard()
-                    // updating window is done in updateFloating, called by reloadKeyboard
+                    // la ventana se recoloca en setFloating, al que llama reloadKeyboard
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    alpha = 1f
                     true
                 }
                 else -> false

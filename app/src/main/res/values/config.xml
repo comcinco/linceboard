@@ -79,7 +79,7 @@
     <integer name="config_clipboard_keyboard_col_count">2</integer>
 
     <!-- Floating keyboard -->
-    <dimen name="config_floating_handle_height">30dp</dimen>
+    <dimen name="config_floating_handle_height">22dp</dimen>
 
     <!-- Key codes of hardware keys that can be used to toggle the Emoji layout.
          Each array defines a comma-separated tuple containing:

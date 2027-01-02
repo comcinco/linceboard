@@ -1374,4 +1374,5 @@ New dictionary:
     <string name="buscar_actualizaciones_resumen">Checks GitHub for a new version</string>
     <string name="actualizar_automatico">Check for updates when opening settings</string>
     <string name="actualizar_automatico_resumen">At most once a day. Only connects to GitHub.</string>
+    <string name="mover_teclado_flotante">Move the floating keyboard. Tap to resize it from the corners.</string>
 </resources>

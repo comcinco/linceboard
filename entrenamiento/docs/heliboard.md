@@ -493,3 +493,15 @@ Si en el móvil resulta lenta, se pasa el mismo algoritmo a C (opción C).
       - al soltar, se envía `TOGGLE_FLOATING_WINDOW`, y se guarda una posición
         flotante un poco más arriba para la próxima vez.
     - Versión 0.9.10, versionCode 4311.
+20. ✅ **LinceBoard 0.9.11: teclado flotante.**
+    - El hueco bajo la barra espaciadora era la franja de la barra de navegación, que
+      el sistema pasa a `MainKeyboardView` como relleno. Flotando, un
+      `OnApplyWindowInsetsListener` lo deja a 0; al volver a su sitio se quita.
+    - `InputView`: flotando, el contorno redondea las cuatro esquinas.
+    - Asa (`main_keyboard_frame.xml`): una línea de 40 × 4 dp (`asa_flotante.xml`) en
+      una franja de 22 dp, en lugar de los dos iconos.
+      - Arrastrar mueve el teclado.
+      - Un toque muestra u oculta cuatro marcas en L (`MarcaEsquina`, color de acento).
+    - Cada marca cambia el tamaño dejando fijo el borde contrario (guarda la posición y
+      `setFloatingSize`, luego `reloadKeyboard`).
+    - Versión 0.9.11, versionCode 4312.

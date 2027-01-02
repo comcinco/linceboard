@@ -601,4 +601,5 @@
     <string name="buscar_actualizaciones_resumen">Comprueba en GitHub si hay una versión nueva</string>
     <string name="actualizar_automatico">Buscar actualizaciones al abrir los ajustes</string>
     <string name="actualizar_automatico_resumen">Como mucho una vez al día. Solo se conecta a GitHub.</string>
+    <string name="mover_teclado_flotante">Mover el teclado flotante. Tócalo para cambiar el tamaño desde las esquinas.</string>
 </resources>
